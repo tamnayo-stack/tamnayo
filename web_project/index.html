@@ -556,8 +556,12 @@
       <div><label>유형</label><select id="logEditType"><option value="IN">출근</option><option value="OUT">퇴근</option></select></div>
       <div><label>시간</label><input id="logEditTs" type="datetime-local" step="1" /></div>
     </div>
+    <label class="row" style="margin-top:10px;gap:8px;align-items:center;">
+      <input id="logEditHandoff" type="checkbox" style="width:18px;height:18px;" />
+      <span>땜빵(인수인계) - 정시 인정 없이 실제 시간만 근무로 인정</span>
+    </label>
     <label style="margin-top:10px;">비고</label>
-    <textarea id="logEditNote" placeholder="예) 조퇴 / 병원"></textarea>
+    <textarea id="logEditNote" placeholder="예) 병원 / 개인사정"></textarea>
     <div class="modalActions">
       <button class="btn" id="logEditCancel">취소</button>
       <button class="btn bad" id="logEditDelete">삭제</button>
@@ -927,21 +931,14 @@ function getScheduledEndTime(emp, inTs, outTs) {
   return end;
 }
 
-// 퇴근~예정종료 사이에 "다른 알바생"의 출근 기록이 있으면 땜빵(인수인계)으로 간주
-function hasCoveringHandoff(outTs, schedEnd, excludeCode) {
-  if (!excludeCode) return false;
-  return getLogs().some(l => l.type === "IN" && l.code !== excludeCode && l.ts > outTs && l.ts <= schedEnd);
-}
+// 비고에 "땜빵" 표시가 있으면 정시 인정 없이 실제 퇴근시각까지만 근무로 인정
+function isHandoffNote(note) { return String(note||"").includes("땜빵"); }
+function stripHandoffTag(note) { return String(note||"").replace(/^\[땜빵\]\s*/, ""); }
 
-function getAdjustedWorkTime(emp, inTs, outTs, note="", code="") {
+function getAdjustedWorkTime(emp, inTs, outTs, note="") {
   if (!emp || !emp.workEnd) return outTs;
   const sched = getScheduledEndTime(emp, inTs, outTs);
-  const isEarly = String(note||"").includes("조퇴");
-  if (outTs <= sched) {
-    if (isEarly) return outTs;
-    if (hasCoveringHandoff(outTs, sched, code)) return outTs; // 땜빵: 실제 퇴근시각까지만 인정
-    return sched;
-  }
+  if (outTs <= sched) return isHandoffNote(note) ? outTs : sched;
   const diff = outTs - sched;
   const blocks = Math.ceil(diff / C.OVERTIME_UNIT_MS);
   return sched + (blocks * C.OVERTIME_UNIT_MS);
@@ -1181,7 +1178,7 @@ function renderWageCalendar(empCode) {
   let totalBase=0, totalMs=0;
   pairs.forEach(p => {
     const adjIn  = getAdjustedStartTime(emp, p.inTs);
-    const adjOut = getAdjustedWorkTime(emp, p.inTs, p.outTs, p.outNote, p.code);
+    const adjOut = getAdjustedWorkTime(emp, p.inTs, p.outTs, p.outNote);
     if (adjOut <= adjIn) return;
     const ms = adjOut-adjIn; totalMs+=ms;
     totalBase += roundPay((ms/3600000)*resolveWage(emp, dateKey(p.inTs)));
@@ -1704,7 +1701,7 @@ function calcDayStats(dk, tCode) {
   pairs.forEach(p => {
     const wage = resolveWage(p.emp, dk);
     const adjIn  = getAdjustedStartTime(p.emp, p.inTs);
-    const adjOut = getAdjustedWorkTime(p.emp, p.inTs, p.outTs, p.outNote, p.code);
+    const adjOut = getAdjustedWorkTime(p.emp, p.inTs, p.outTs, p.outNote);
     if (adjOut > adjIn) { const d=adjOut-adjIn; ms+=d; pay+=roundPay((d/3600000)*wage); }
   });
   return {h:Math.floor(ms/3600000), m:Math.floor((ms%3600000)/60000), pay, has:pairs.length>0};
@@ -1721,7 +1718,7 @@ function getWeeklyJuhyu(sundayDate, filterCode) {
     let wMs=0, wPay=0;
     pairs.forEach(p => {
       const adjIn  = getAdjustedStartTime(emp, p.inTs);
-      const adjOut = getAdjustedWorkTime(emp, p.inTs, p.outTs, p.outNote, p.code);
+      const adjOut = getAdjustedWorkTime(emp, p.inTs, p.outTs, p.outNote);
       if (adjOut <= adjIn) return;
       const ms = adjOut-adjIn; wMs+=ms;
       wPay += (ms/3600000)*resolveBaseWage(emp, dateKey(p.inTs));
@@ -1784,7 +1781,7 @@ function updateMonthlyWageEstimate() {
     const pairs = getShiftPairs(emp.code).filter(p => dateKey(p.inTs).startsWith(prefix));
     pairs.forEach(p => {
       const adjIn  = getAdjustedStartTime(emp, p.inTs);
-      const adjOut = getAdjustedWorkTime(emp, p.inTs, p.outTs, p.outNote, p.code);
+      const adjOut = getAdjustedWorkTime(emp, p.inTs, p.outTs, p.outNote);
       if (adjOut <= adjIn) return;
       const ms = adjOut-adjIn; totalMs+=ms;
       totalBase += roundPay((ms/3600000)*resolveWage(emp, dateKey(p.inTs)));
@@ -1844,16 +1841,13 @@ function renderLogAll() {
       const p = pairMap.get(`${l.code}|${l.ts}`);
       const inTs = p ? p.inTs : l.ts;
       const note = p ? p.outNote : (l.note||"");
-      const adjOut = getAdjustedWorkTime(emp, inTs, l.ts, note, l.code);
+      const adjOut = getAdjustedWorkTime(emp, inTs, l.ts, note);
       if (adjOut !== l.ts) {
         const d=new Date(adjOut), adjStr=`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
         const lbl = adjOut > getScheduledEndTime(emp, inTs, l.ts) ? "연장" : "정시";
         tDisp += `<br><span class="tag in" style="font-size:10px;">${lbl}(인정:${adjStr})</span>`;
-      } else {
-        const sched = getScheduledEndTime(emp, inTs, l.ts);
-        if (l.ts < sched && !String(note||"").includes("조퇴") && hasCoveringHandoff(l.ts, sched, l.code)) {
-          tDisp += `<br><span class="tag adj" style="font-size:10px;">인수인계(실근무만 인정)</span>`;
-        }
+      } else if (isHandoffNote(note)) {
+        tDisp += `<br><span class="tag adj" style="font-size:10px;">땜빵(실근무만 인정)</span>`;
       }
     }
     const noteTag = l.note ? (l.note.includes("[마감체크]") ? `<span class="tag good">마감✅</span>` : escapeHtml(l.note.length>10?l.note.slice(0,10)+"...":l.note)) : "";
@@ -1885,12 +1879,16 @@ window.editLog = async (id) => {
   document.getElementById("logEditType").value = l.type;
   const d = new Date(l.ts);
   document.getElementById("logEditTs").value = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}T${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
-  document.getElementById("logEditNote").value = l.note||"";
+  document.getElementById("logEditHandoff").checked = isHandoffNote(l.note);
+  document.getElementById("logEditNote").value = stripHandoffTag(l.note||"");
   document.getElementById("logEditSave").onclick = () => {
     const ts = new Date(document.getElementById("logEditTs").value).getTime();
     if (!ts) return toast("시간 확인");
+    const isHandoff = document.getElementById("logEditHandoff").checked;
+    const rawNote = document.getElementById("logEditNote").value;
+    const note = isHandoff ? `[땜빵] ${rawNote}`.trim() : rawNote;
     const logs=getLogs(), idx=logs.findIndex(x=>x.id===id);
-    if (idx>=0) { logs[idx]={...logs[idx], type:document.getElementById("logEditType").value, ts, note:document.getElementById("logEditNote").value}; setLogs(logs); }
+    if (idx>=0) { logs[idx]={...logs[idx], type:document.getElementById("logEditType").value, ts, note}; setLogs(logs); }
     document.getElementById("logEditOverlay").classList.remove("show");
     toast("수정됨"); renderLogAll(); renderAttendancePanel();
   };
