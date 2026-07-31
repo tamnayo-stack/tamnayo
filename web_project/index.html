@@ -914,11 +914,13 @@ function showSection(id) {
 }
 
 // ─── 근태 계산 ────────────────────────────────────────────────────────────────
-function getAdjustedStartTime(emp, inTs) {
+function getAdjustedStartTime(emp, inTs, outTs) {
   if (!emp || !emp.workStart) return inTs;
   const d = new Date(inTs);
   const [h,m] = emp.workStart.split(':').map(Number);
   const sched = new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,m,0,0).getTime();
+  // 근무 전체가 예정 시작시간 이전에 끝난 경우(오프닝 땜빵 등 평소 스케줄과 다른 근무)는 밀지 않고 실제 출근시각 사용
+  if (outTs != null && outTs <= sched) return inTs;
   return Math.max(inTs, sched);
 }
 
@@ -1177,7 +1179,7 @@ function renderWageCalendar(empCode) {
   const pairs  = getShiftPairs(empCode).filter(p => dateKey(p.inTs).startsWith(prefix));
   let totalBase=0, totalMs=0;
   pairs.forEach(p => {
-    const adjIn  = getAdjustedStartTime(emp, p.inTs);
+    const adjIn  = getAdjustedStartTime(emp, p.inTs, p.outTs);
     const adjOut = getAdjustedWorkTime(emp, p.inTs, p.outTs, p.outNote);
     if (adjOut <= adjIn) return;
     const ms = adjOut-adjIn; totalMs+=ms;
@@ -1700,7 +1702,7 @@ function calcDayStats(dk, tCode) {
   let ms=0, pay=0;
   pairs.forEach(p => {
     const wage = resolveWage(p.emp, dk);
-    const adjIn  = getAdjustedStartTime(p.emp, p.inTs);
+    const adjIn  = getAdjustedStartTime(p.emp, p.inTs, p.outTs);
     const adjOut = getAdjustedWorkTime(p.emp, p.inTs, p.outTs, p.outNote);
     if (adjOut > adjIn) { const d=adjOut-adjIn; ms+=d; pay+=roundPay((d/3600000)*wage); }
   });
@@ -1717,7 +1719,7 @@ function getWeeklyJuhyu(sundayDate, filterCode) {
     const pairs = getShiftPairs(emp.code).filter(p => p.inTs>=startTs && p.inTs<=endTs);
     let wMs=0, wPay=0;
     pairs.forEach(p => {
-      const adjIn  = getAdjustedStartTime(emp, p.inTs);
+      const adjIn  = getAdjustedStartTime(emp, p.inTs, p.outTs);
       const adjOut = getAdjustedWorkTime(emp, p.inTs, p.outTs, p.outNote);
       if (adjOut <= adjIn) return;
       const ms = adjOut-adjIn; wMs+=ms;
@@ -1780,7 +1782,7 @@ function updateMonthlyWageEstimate() {
   emps.forEach(emp => {
     const pairs = getShiftPairs(emp.code).filter(p => dateKey(p.inTs).startsWith(prefix));
     pairs.forEach(p => {
-      const adjIn  = getAdjustedStartTime(emp, p.inTs);
+      const adjIn  = getAdjustedStartTime(emp, p.inTs, p.outTs);
       const adjOut = getAdjustedWorkTime(emp, p.inTs, p.outTs, p.outNote);
       if (adjOut <= adjIn) return;
       const ms = adjOut-adjIn; totalMs+=ms;
