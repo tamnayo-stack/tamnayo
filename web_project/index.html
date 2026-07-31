@@ -927,11 +927,21 @@ function getScheduledEndTime(emp, inTs, outTs) {
   return end;
 }
 
-function getAdjustedWorkTime(emp, inTs, outTs, note="") {
+// 퇴근~예정종료 사이에 "다른 알바생"의 출근 기록이 있으면 땜빵(인수인계)으로 간주
+function hasCoveringHandoff(outTs, schedEnd, excludeCode) {
+  if (!excludeCode) return false;
+  return getLogs().some(l => l.type === "IN" && l.code !== excludeCode && l.ts > outTs && l.ts <= schedEnd);
+}
+
+function getAdjustedWorkTime(emp, inTs, outTs, note="", code="") {
   if (!emp || !emp.workEnd) return outTs;
   const sched = getScheduledEndTime(emp, inTs, outTs);
   const isEarly = String(note||"").includes("조퇴");
-  if (outTs <= sched) return isEarly ? outTs : sched;
+  if (outTs <= sched) {
+    if (isEarly) return outTs;
+    if (hasCoveringHandoff(outTs, sched, code)) return outTs; // 땜빵: 실제 퇴근시각까지만 인정
+    return sched;
+  }
   const diff = outTs - sched;
   const blocks = Math.ceil(diff / C.OVERTIME_UNIT_MS);
   return sched + (blocks * C.OVERTIME_UNIT_MS);
@@ -1171,7 +1181,7 @@ function renderWageCalendar(empCode) {
   let totalBase=0, totalMs=0;
   pairs.forEach(p => {
     const adjIn  = getAdjustedStartTime(emp, p.inTs);
-    const adjOut = getAdjustedWorkTime(emp, p.inTs, p.outTs, p.outNote);
+    const adjOut = getAdjustedWorkTime(emp, p.inTs, p.outTs, p.outNote, p.code);
     if (adjOut <= adjIn) return;
     const ms = adjOut-adjIn; totalMs+=ms;
     totalBase += roundPay((ms/3600000)*resolveWage(emp, dateKey(p.inTs)));
@@ -1694,7 +1704,7 @@ function calcDayStats(dk, tCode) {
   pairs.forEach(p => {
     const wage = resolveWage(p.emp, dk);
     const adjIn  = getAdjustedStartTime(p.emp, p.inTs);
-    const adjOut = getAdjustedWorkTime(p.emp, p.inTs, p.outTs, p.outNote);
+    const adjOut = getAdjustedWorkTime(p.emp, p.inTs, p.outTs, p.outNote, p.code);
     if (adjOut > adjIn) { const d=adjOut-adjIn; ms+=d; pay+=roundPay((d/3600000)*wage); }
   });
   return {h:Math.floor(ms/3600000), m:Math.floor((ms%3600000)/60000), pay, has:pairs.length>0};
@@ -1711,7 +1721,7 @@ function getWeeklyJuhyu(sundayDate, filterCode) {
     let wMs=0, wPay=0;
     pairs.forEach(p => {
       const adjIn  = getAdjustedStartTime(emp, p.inTs);
-      const adjOut = getAdjustedWorkTime(emp, p.inTs, p.outTs, p.outNote);
+      const adjOut = getAdjustedWorkTime(emp, p.inTs, p.outTs, p.outNote, p.code);
       if (adjOut <= adjIn) return;
       const ms = adjOut-adjIn; wMs+=ms;
       wPay += (ms/3600000)*resolveBaseWage(emp, dateKey(p.inTs));
@@ -1774,7 +1784,7 @@ function updateMonthlyWageEstimate() {
     const pairs = getShiftPairs(emp.code).filter(p => dateKey(p.inTs).startsWith(prefix));
     pairs.forEach(p => {
       const adjIn  = getAdjustedStartTime(emp, p.inTs);
-      const adjOut = getAdjustedWorkTime(emp, p.inTs, p.outTs, p.outNote);
+      const adjOut = getAdjustedWorkTime(emp, p.inTs, p.outTs, p.outNote, p.code);
       if (adjOut <= adjIn) return;
       const ms = adjOut-adjIn; totalMs+=ms;
       totalBase += roundPay((ms/3600000)*resolveWage(emp, dateKey(p.inTs)));
@@ -1834,11 +1844,16 @@ function renderLogAll() {
       const p = pairMap.get(`${l.code}|${l.ts}`);
       const inTs = p ? p.inTs : l.ts;
       const note = p ? p.outNote : (l.note||"");
-      const adjOut = getAdjustedWorkTime(emp, inTs, l.ts, note);
+      const adjOut = getAdjustedWorkTime(emp, inTs, l.ts, note, l.code);
       if (adjOut !== l.ts) {
         const d=new Date(adjOut), adjStr=`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
         const lbl = adjOut > getScheduledEndTime(emp, inTs, l.ts) ? "연장" : "정시";
         tDisp += `<br><span class="tag in" style="font-size:10px;">${lbl}(인정:${adjStr})</span>`;
+      } else {
+        const sched = getScheduledEndTime(emp, inTs, l.ts);
+        if (l.ts < sched && !String(note||"").includes("조퇴") && hasCoveringHandoff(l.ts, sched, l.code)) {
+          tDisp += `<br><span class="tag adj" style="font-size:10px;">인수인계(실근무만 인정)</span>`;
+        }
       }
     }
     const noteTag = l.note ? (l.note.includes("[마감체크]") ? `<span class="tag good">마감✅</span>` : escapeHtml(l.note.length>10?l.note.slice(0,10)+"...":l.note)) : "";
