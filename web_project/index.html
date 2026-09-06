@@ -152,10 +152,9 @@
     .cl-edit-table input[type=text]{padding:6px 8px;font-size:12px;border-radius:8px;border:1px solid #ced6e0;width:100%;}
     .cl-edit-table select{padding:6px 4px;font-size:12px;border-radius:8px;border:1px solid #ced6e0;}
     .cl-edit-table input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);}
-    .cl-drag-handle{cursor:grab;color:var(--muted);font-size:18px;padding:4px 6px;user-select:none;display:block;text-align:center;line-height:1;}
-    .cl-drag-handle:active{cursor:grabbing;}
-    .cl-edit-table tr.dragging{opacity:.35;background:rgba(var(--accent-rgb),.1);}
-    .cl-edit-table tr.drag-over td{border-top:3px solid var(--accent);}
+    .cl-move-btns{display:flex;flex-direction:column;gap:2px;align-items:center;}
+    .cl-move-btns button{width:26px;height:22px;padding:0;font-size:12px;line-height:1;border-radius:6px;border:1px solid #ced6e0;background:#fff;cursor:pointer;}
+    .cl-move-btns button:disabled{opacity:.3;cursor:default;}
     /* z-index */
     #adminMenuOverlay{z-index:1000!important;}
     #actionLogOverlay,#empEditOverlay,#logEditOverlay,#logAddOverlay,#checklistEditOverlay{z-index:2000!important;}
@@ -1397,10 +1396,14 @@ function openCloseCheckModal(items, empCode) {
 // ─── 관리자 체크리스트 편집 모달 ─────────────────────────────────────────────
 function renderClEditTable(items) {
   const tbody = document.getElementById("clEditTableBody");
+  const last = items.length - 1;
   tbody.innerHTML = items.map((item, idx) => `
-    <tr draggable="true" data-idx="${idx}">
-      <td style="text-align:center;">
-        <span class="cl-drag-handle" title="드래그하여 순서 변경">☰</span>
+    <tr data-idx="${idx}">
+      <td>
+        <div class="cl-move-btns">
+          <button type="button" ${idx===0?'disabled':''} onclick="window.clMoveRow(${idx},-1)" title="위로">▲</button>
+          <button type="button" ${idx===last?'disabled':''} onclick="window.clMoveRow(${idx},1)" title="아래로">▼</button>
+        </div>
       </td>
       <td style="color:var(--muted);font-size:12px;text-align:center;">${idx+1}</td>
       <td><input type="text" class="cl-ed-title"    value="${escapeHtml(item.title||'')}"    placeholder="항목명" style="width:120px;" /></td>
@@ -1415,7 +1418,6 @@ function renderClEditTable(items) {
       </td>
       <td><button class="btn small bad" onclick="window.clDelRow(${idx})">삭제</button></td>
     </tr>`).join("");
-  initClDragDrop();
 }
 
 window.clDelRow = (idx) => {
@@ -1424,51 +1426,14 @@ window.clDelRow = (idx) => {
   renderClEditTable(items);
 };
 
-function initClDragDrop() {
-  const tbody = document.getElementById("clEditTableBody");
-  let dragSrc = null;
-
-  tbody.addEventListener("dragstart", e => {
-    dragSrc = e.target.closest("tr");
-    if (!dragSrc) return;
-    dragSrc.classList.add("dragging");
-    e.dataTransfer.effectAllowed = "move";
-  });
-
-  tbody.addEventListener("dragover", e => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = "move";
-    const tr = e.target.closest("tr");
-    if (!tr || tr === dragSrc) return;
-    tbody.querySelectorAll("tr").forEach(r => r.classList.remove("drag-over"));
-    tr.classList.add("drag-over");
-  });
-
-  tbody.addEventListener("dragleave", e => {
-    if (!tbody.contains(e.relatedTarget)) {
-      tbody.querySelectorAll("tr").forEach(r => r.classList.remove("drag-over"));
-    }
-  });
-
-  tbody.addEventListener("drop", e => {
-    e.preventDefault();
-    const tr = e.target.closest("tr");
-    tbody.querySelectorAll("tr").forEach(r => r.classList.remove("drag-over"));
-    if (!tr || tr === dragSrc) { if(dragSrc) dragSrc.classList.remove("dragging"); return; }
-    const items  = readClEditTable();
-    const srcIdx = Number(dragSrc.dataset.idx);
-    const dstIdx = Number(tr.dataset.idx);
-    const [moved] = items.splice(srcIdx, 1);
-    items.splice(dstIdx, 0, moved);
-    renderClEditTable(items);
-    dragSrc = null;
-  });
-
-  tbody.addEventListener("dragend", () => {
-    tbody.querySelectorAll("tr").forEach(r => { r.classList.remove("dragging"); r.classList.remove("drag-over"); });
-    dragSrc = null;
-  });
-}
+window.clMoveRow = (idx, dir) => {
+  const items = readClEditTable();
+  const target = idx + dir;
+  if (target < 0 || target >= items.length) return;
+  const [moved] = items.splice(idx, 1);
+  items.splice(target, 0, moved);
+  renderClEditTable(items);
+};
 
 function readClEditTable() {
   return Array.from(document.querySelectorAll('#clEditTableBody tr')).map((tr, i) => ({
