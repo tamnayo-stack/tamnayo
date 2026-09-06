@@ -11,7 +11,8 @@
     :root{
       --bg:#f4f6f9; --panel:#ffffff; --panel2:#f8f9fa;
       --text:#2c3e50; --muted:#8395a7; --line:#dcdde1;
-      --accent:#3498db; --good:#27ae60; --bad:#e74c3c; --warn:#f39c12;
+      --accent:#e4262a; --accent-rgb:228,38,42; --brand-yellow:#f2d74e;
+      --good:#27ae60; --bad:#e74c3c; --warn:#f39c12;
       --shadow:0 8px 20px rgba(0,0,0,0.08); --radius:18px;
     }
     *{box-sizing:border-box;}
@@ -37,9 +38,9 @@
     label{font-size:13px;color:var(--muted);display:block;margin:4px 0 6px;}
     input,select{width:100%;background:#fff;border:1px solid #ced6e0;color:var(--text);border-radius:12px;padding:12px 12px;font-size:16px;outline:none;}
     input::placeholder{color:#b2bec3;}
-    input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(52,152,219,.15);}
+    input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.15);}
     textarea{width:100%;min-height:120px;resize:vertical;background:#fff;border:1px solid #ced6e0;color:var(--text);border-radius:12px;padding:12px;font-size:15px;outline:none;}
-    textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(52,152,219,.15);}
+    textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.15);}
     .btn{border:1px solid var(--line);background:#f1f2f6;color:var(--text);padding:12px 14px;border-radius:14px;font-size:15px;font-weight:800;cursor:pointer;user-select:none;transition:transform .05s ease;}
     .btn:active{transform:scale(.98);}
     .btn.primary{border-color:transparent;background:var(--accent);color:#fff;}
@@ -62,7 +63,7 @@
     .tag.out{border-color:transparent;color:#fff;background:var(--bad);}
     .tag.open{border-color:transparent;color:#fff;background:var(--warn);}
     .tag.juhyu{border-color:transparent;color:#d35400;background:rgba(230,126,34,0.15);margin-top:2px;width:100%;}
-    .tag.adj{border-color:var(--accent);color:var(--accent);background:rgba(52,152,219,0.1);margin-left:6px;font-size:11px;}
+    .tag.adj{border-color:var(--accent);color:var(--accent);background:rgba(var(--accent-rgb),0.1);margin-left:6px;font-size:11px;}
     .section{display:none;}
     .section.active{display:block;}
     .note{margin-top:10px;color:var(--muted);font-size:13px;line-height:1.35;}
@@ -75,6 +76,15 @@
     .modal{width:min(560px,100%);border-radius:18px;border:1px solid var(--line);background:#fff;box-shadow:var(--shadow);padding:14px;max-height:85dvh;overflow-y:auto;padding-bottom:50px;}
     .modal h3{margin:0 0 6px;font-size:16px;}
     .modalActions{display:flex;gap:10px;margin-top:12px;justify-content:flex-end;flex-wrap:wrap;}
+    /* 근무자용 모달 (따뜻한 톤) */
+    .modal.friendly{border-radius:22px;}
+    .modal.friendly h3{font-size:19px;position:relative;padding-left:14px;}
+    .modal.friendly h3::before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:5px;border-radius:4px;background:var(--accent);}
+    .modal.friendly .btn.primary{font-size:16px;padding:14px 18px;}
+    .noticeModal{padding:0;overflow:hidden;}
+    .notice-banner{background:linear-gradient(135deg,var(--accent),#ff6b5f);color:#fff;font-size:18px;font-weight:900;padding:18px 20px;letter-spacing:.2px;}
+    .notice-body-wrap{padding:16px 20px 22px;}
+    .notice-content{font-size:16px;line-height:1.75;background:#fff8e1;border:1px solid #ffe082;border-radius:14px;padding:16px!important;margin-top:10px;}
     .menuGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;}
     @media(max-width:520px){.menuGrid{grid-template-columns:1fr;}}
     .countWrap{display:flex;align-items:center;gap:14px;margin-top:12px;}
@@ -88,7 +98,7 @@
     #quickButtons{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;}
     #quickButtons .btn{height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:16px;}
     #quickButtons .btn .muted{font-size:12px;font-weight:normal;}
-    .date-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;background:#e3f2fd;color:var(--accent);border-radius:20px;font-size:13px;font-weight:700;margin:2px;}
+    .date-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;background:rgba(var(--accent-rgb),.1);color:var(--accent);border-radius:20px;font-size:13px;font-weight:700;margin:2px;}
     .date-pill button{background:none;border:none;color:var(--accent);font-weight:900;font-size:12px;cursor:pointer;padding:0;}
     /* 달력 */
     .log-dashboard{display:grid;grid-template-columns:2.5fr 1fr;gap:14px;align-items:start;margin-bottom:14px;}
@@ -106,8 +116,8 @@
     .calCellHeader{text-align:center;font-weight:900;color:var(--muted);font-size:13px;padding-bottom:6px;}
     .calDay{min-height:80px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 8px;display:flex;flex-direction:column;gap:4px;cursor:pointer;}
     .calDay.empty{background:none!important;border:none;cursor:default;}
-    .calDay.today{border-color:var(--accent);background:rgba(52,152,219,.05)!important;}
-    .calDay.selected{border:2px solid var(--accent)!important;background:rgba(52,152,219,.15)!important;}
+    .calDay.today{border-color:var(--accent);background:rgba(var(--accent-rgb),.05)!important;}
+    .calDay.selected{border:2px solid var(--accent)!important;background:rgba(var(--accent-rgb),.15)!important;}
     .calDay:hover:not(.empty){background:#f8f9fa!important;}
     .calNum{font-size:14px;font-weight:800;color:var(--muted);}
     .calData{margin-top:auto;text-align:right;}
@@ -122,7 +132,7 @@
     .color-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px 10px;font-weight:900;background:#fff;border:1px solid #dcdde1;border-radius:8px;cursor:pointer;font-size:15px;min-width:40px;min-height:40px;flex:0 0 auto;}
     .color-btn:active{background:#e2e6ea;transform:scale(0.95);}
     .color-btn .c-dot{width:16px;height:4px;border-radius:3px;}
-    .editor-content:focus{box-shadow:inset 0 0 0 2px rgba(52,152,219,.15);}
+    .editor-content:focus{box-shadow:inset 0 0 0 2px rgba(var(--accent-rgb),.15);}
     .editor-content ul{padding-left:20px;margin:8px 0;}
     .editor-content li{list-style-type:disc;margin-bottom:4px;}
     .editor-content img{max-width:100%;height:auto;border-radius:8px;margin:4px 0;}
@@ -144,7 +154,7 @@
     .cl-edit-table input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);}
     .cl-drag-handle{cursor:grab;color:var(--muted);font-size:18px;padding:4px 6px;user-select:none;display:block;text-align:center;line-height:1;}
     .cl-drag-handle:active{cursor:grabbing;}
-    .cl-edit-table tr.dragging{opacity:.35;background:#e3f2fd;}
+    .cl-edit-table tr.dragging{opacity:.35;background:rgba(var(--accent-rgb),.1);}
     .cl-edit-table tr.drag-over td{border-top:3px solid var(--accent);}
     /* z-index */
     #adminMenuOverlay{z-index:1000!important;}
@@ -412,21 +422,23 @@
 
 <!-- 공지 -->
 <div class="modalOverlay" id="noticeOverlay" role="dialog" aria-modal="true">
-  <div class="modal">
-    <h3>오늘의 공지</h3>
-    <div class="muted" id="noticeDateText">-</div>
-    <div class="hr"></div>
-    <div id="noticeText" class="editor-content" style="border:none;padding:0;min-height:auto;"></div>
-    <div class="countWrap">
-      <div class="ring"><svg viewBox="0 0 80 80"><circle class="bg" cx="40" cy="40" r="30"></circle><circle class="fg" id="noticeRing" cx="40" cy="40" r="30"></circle></svg><div class="num" id="noticeNum">5</div></div>
+  <div class="modal noticeModal">
+    <div class="notice-banner">📢 오늘의 공지</div>
+    <div class="notice-body-wrap">
+      <div class="muted" id="noticeDateText">-</div>
+      <div id="noticeText" class="editor-content notice-content" style="border:none;min-height:auto;"></div>
+      <div class="countWrap">
+        <div class="ring"><svg viewBox="0 0 80 80"><circle class="bg" cx="40" cy="40" r="30"></circle><circle class="fg" id="noticeRing" cx="40" cy="40" r="30"></circle></svg><div class="num" id="noticeNum">5</div></div>
+        <div class="muted" style="font-size:12px;">천천히 읽어주세요~ 잠시 후 확인 버튼이 열려요</div>
+      </div>
+      <div class="modalActions"><button class="btn primary" id="noticeOk" disabled>😊 숙지하였습니다</button></div>
     </div>
-    <div class="modalActions"><button class="btn primary" id="noticeOk" disabled>숙지하였습니다</button></div>
   </div>
 </div>
 
 <!-- 출근 완료 -->
 <div class="modalOverlay" id="clockInDoneOverlay" role="dialog" aria-modal="true">
-  <div class="modal" style="text-align:center;">
+  <div class="modal friendly" style="text-align:center;">
     <div style="font-size:40px;line-height:1;">✅</div>
     <h3 id="clockInDoneTitle" style="margin-top:10px;">-</h3>
     <div class="muted" id="clockInDoneTime">-</div>
@@ -440,8 +452,8 @@
 
 <!-- 특이사항 -->
 <div class="modalOverlay" id="outNoteOverlay" role="dialog" aria-modal="true">
-  <div class="modal">
-    <h3>오늘의 특이사항 (선택)</h3>
+  <div class="modal friendly">
+    <h3>📝 오늘의 특이사항 (선택)</h3>
     <div class="muted">퇴근 저장 전에 특이사항을 남길 수 있어요.</div>
     <div class="hr"></div>
     <label>특이사항</label>
@@ -549,8 +561,8 @@
 
 <!-- 마감 체크리스트 모달 -->
 <div class="modalOverlay" id="closeCheckOverlay" role="dialog" aria-modal="true">
-  <div class="modal" style="width:min(640px,100%);">
-    <h3>매장 영업마감 체크리스트</h3>
+  <div class="modal friendly" style="width:min(640px,100%);">
+    <h3>📋 매장 영업마감 체크리스트</h3>
     <div class="muted">마감 항목을 체크한 뒤 퇴근을 완료하세요.</div>
     <div class="hr"></div>
     <div id="closeCheckList"></div>
@@ -1951,7 +1963,7 @@ window.loadPrevNotice = (date) => {
 
 <!-- 급여확인 여부 -->
 <div class="modalOverlay" id="wagePromptOverlay" role="dialog" aria-modal="true">
-  <div class="modal" style="text-align:center;">
+  <div class="modal friendly" style="text-align:center;">
     <div style="font-size:32px;margin-bottom:8px;">💰</div>
     <h3 id="wagePromptTitle">예상 급여 확인</h3>
     <div class="muted" style="margin:8px 0 16px;">이번 달 예상 급여를 확인하시겠어요?</div>
