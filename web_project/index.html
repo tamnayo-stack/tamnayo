@@ -127,18 +127,11 @@
     .editor-content li{list-style-type:disc;margin-bottom:4px;}
     .editor-content img{max-width:100%;height:auto;border-radius:8px;margin:4px 0;}
     /* 체크리스트 모달 */
-    .cl-group{margin-bottom:10px;}
-    .cl-group-header{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--panel2);border-radius:10px;margin-bottom:6px;border-left:4px solid var(--accent);}
-    .cl-time-badge{font-size:12px;font-weight:900;color:var(--accent);background:rgba(52,152,219,.12);padding:3px 8px;border-radius:8px;}
-    .cl-cat-badge{font-size:13px;font-weight:900;color:var(--text);}
     .cl-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:6px;cursor:pointer;-webkit-user-select:none;user-select:none;}
     .cl-item input[type=checkbox]{width:20px;height:20px;flex-shrink:0;margin-top:2px;cursor:pointer;accent-color:var(--accent);}
     .cl-item-body{flex:1;}
     .cl-item-title{font-size:14px;font-weight:900;color:var(--text);}
     .cl-item-desc{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.4;white-space:pre-line;}
-    .cl-item.optional-item{background:#fafafa;}
-    .cl-item.optional-item .cl-item-title{color:var(--muted);}
-    .optional-badge{display:inline-block;font-size:10px;font-weight:900;color:var(--warn);background:rgba(243,156,18,.15);padding:1px 6px;border-radius:6px;margin-left:6px;}
     .cl-item.hl-yellow{background:rgba(255,235,59,.2);border-color:rgba(255,235,59,.6);}
     .cl-item.hl-red .cl-item-title{color:var(--bad);}
     .cl-item.hl-green{background:rgba(39,174,96,.1);border-color:rgba(39,174,96,.3);}
@@ -391,7 +384,7 @@
     <div class="hr"></div>
     <div style="overflow-x:auto;">
       <table class="cl-edit-table">
-        <thead><tr><th>순서</th><th>#</th><th>시간</th><th>구분</th><th>항목명</th><th>설명</th><th>선택</th><th>강조</th><th>삭제</th></tr></thead>
+        <thead><tr><th>순서</th><th>#</th><th>항목명</th><th>설명</th><th>강조</th><th>삭제</th></tr></thead>
         <tbody id="clEditTableBody"></tbody>
       </table>
     </div>
@@ -595,45 +588,45 @@ const TG_SYS_LOG_KEY = "TG_SYSTEM_LOG_ENABLED";
 
 // ─── 기본 체크리스트 (사진 기준 실제 항목) ──────────────────────────────────
 const DEFAULT_CHECKLIST = [
-  {id:1,  time:"20:00",category:"1차마감",     title:"익일 영업준비1",    desc:"헛개수 물 채우기",                                                         optional:false,highlight:"",     photoRequired:false},
-  {id:2,  time:"20:00",category:"1차마감",     title:"익일 영업준비2",    desc:"소주분무기에 소주 채우기",                                                 optional:false,highlight:"",     photoRequired:false},
-  {id:3,  time:"20:00",category:"1차마감",     title:"익일 영업준비3",    desc:"주류/음료/물티슈/핸드타올 재고 확인 후 채우기",                           optional:false,highlight:"",     photoRequired:false},
-  {id:4,  time:"20:00",category:"1차마감",     title:"익일 영업준비4",    desc:"숯 작업하기",                                                              optional:false,highlight:"",     photoRequired:false},
-  {id:5,  time:"20:00",category:"1차마감",     title:"익일 영업준비5",    desc:"명이나물 빈그릇에 명이 채우기(선입선출)",                                  optional:false,highlight:"",     photoRequired:false},
-  {id:6,  time:"20:00",category:"1차마감",     title:"익일 영업준비6",    desc:"냅킨/수저/젓가락 여분 확인 후 채우기",                                   optional:true, highlight:"",     photoRequired:false},
-  {id:7,  time:"20:00",category:"1차마감",     title:"주류/음료 정리",    desc:"주류/음료 박스 창고에 옮기기 (주류中 소주는 비우기)",                     optional:false,highlight:"",     photoRequired:false},
-  {id:8,  time:"20:00",category:"1차마감",     title:"카운터정리",        desc:"사탕/명함/이쑤시개 가득 채우기(항시 꽉채울것)",                           optional:false,highlight:"",     photoRequired:false},
-  {id:9,  time:"20:30",category:"2차마감",     title:"육부마감1",         desc:"",optional:false,highlight:"",photoRequired:false},
-  {id:10, time:"20:30",category:"2차마감",     title:"육부마감2",         desc:"",optional:false,highlight:"",photoRequired:false},
-  {id:11, time:"20:30",category:"2차마감",     title:"육부익일영업준비1", desc:"",optional:false,highlight:"",photoRequired:false},
-  {id:12, time:"20:30",category:"2차마감",     title:"육부익일영업준비2", desc:"",optional:false,highlight:"",photoRequired:false},
-  {id:13, time:"21:00",category:"-",           title:"주방익일영업준비",  desc:"익일 사용할 육수를 받아두기 : 체크하기",                                   optional:false,highlight:"",     photoRequired:false},
-  {id:14, time:"21:00",category:"3차마감",     title:"착화실 마감1",      desc:"착화기 물받이 물 버리기 및 세척하기",                                     optional:false,highlight:"",     photoRequired:false},
-  {id:15, time:"21:00",category:"3차마감",     title:"착화실 마감2",      desc:"착화실 바닥 쓸기",                                                         optional:false,highlight:"",     photoRequired:false},
-  {id:16, time:"21:00",category:"3차마감",     title:"착화실 마감3",      desc:"착화실 닥트 전원 끄기 및 내부 정리정돈하기",                              optional:false,highlight:"",     photoRequired:false},
-  {id:17, time:"21:00",category:"3차마감",     title:"쓰레기 비우기1",    desc:"홀/주방/낙원카페 쓰레기통 전부 비우기",                                   optional:false,highlight:"",     photoRequired:false},
-  {id:18, time:"21:00",category:"3차마감",     title:"쓰레기 버리기2",    desc:"쓰레기통 비닐 다시 씌우기",                                               optional:false,highlight:"",     photoRequired:false},
-  {id:19, time:"21:00",category:"3차마감",     title:"분리수거1",         desc:"캔/유리/플라스틱/박스 등 분리수거 밖에 내다 놓기",                        optional:false,highlight:"",     photoRequired:false},
-  {id:20, time:"21:00",category:"3차마감",     title:"분리수거2",         desc:"분리수거는 꽉찰때까지 나눠지말고 그날그날 버리기",                        optional:false,highlight:"",     photoRequired:false},
-  {id:21, time:"21:05",category:"고객입장마감",title:"고객입장 시간 종료",desc:"21:05 까지 입장한 고객님까지만 응대 가능",                                optional:false,highlight:"yellow",photoRequired:false},
-  {id:22, time:"21:05",category:"4차마감",     title:"육수기계 세척",     desc:"셀프바에 육수6~8통 채운후→육수기계 비우고 세척하기",                     optional:false,highlight:"",     photoRequired:false},
-  {id:23, time:"21:05",category:"4차마감",     title:"음식물 비우기",     desc:"주방 음식물 잔반통 비우기",                                               optional:false,highlight:"",     photoRequired:false},
-  {id:24, time:"21:05",category:"4차마감",     title:"중간주방 마감",     desc:"중간주방 반찬냉장고 바트뚜껑 덮고 마감하기",                             optional:false,highlight:"",     photoRequired:false},
-  {id:25, time:"21:15",category:"5차마감",     title:"불판물통",          desc:"불판물통 전부 걷어내고, 새로 채우기",                                     optional:false,highlight:"",     photoRequired:false},
-  {id:26, time:"21:35",category:"주문마감안내",title:"주문마감 안내",     desc:"고객님께 21:35 주문마감 안내 및 추가 멘트하기\n추가멘트: '영업마감은 22:00까지니 천천히 드시면 되겠습니다'",optional:false,highlight:"green",photoRequired:false},
-  {id:27, time:"21:35",category:"6차마감",     title:"닥트 청소1",        desc:"고객님 있는 테이블과 바로 양옆,앞뒤 테이블을 제외한 닥트배관 전부 분리 후 주방으로 옮기기",optional:false,highlight:"red",photoRequired:false},
-  {id:28, time:"21:35",category:"6차마감",     title:"닥트 청소2",        desc:"홀 닥트의 경우 물티슈로 닦기",                                            optional:false,highlight:"",     photoRequired:false},
-  {id:29, time:"21:35",category:"-",           title:"셀프바 마감1",      desc:"바트 뚜껑 닫기/셀프바용 식기 별도 바구니에 모아 닫기",                   optional:false,highlight:"",     photoRequired:false},
-  {id:30, time:"21:35",category:"하게 해당",   title:"물버리기",          desc:"주류/음료 냉장고 물받이 물버리기",                                        optional:false,highlight:"",     photoRequired:false},
-  {id:31, time:"21:45",category:"-",           title:"바닥청소1",         desc:"고객님 있는 테이블 구간 전부제외 바닥 쓸기",                              optional:false,highlight:"",     photoRequired:false},
-  {id:32, time:"21:50",category:"7차마감",     title:"영업마감 안내",     desc:"고객님께 영업마감 안내하기",                                              optional:false,highlight:"",     photoRequired:false},
-  {id:33, time:"-",    category:"최종마감",    title:"바닥청소1",         desc:"바닥 쓸고 닦기",                                                          optional:false,highlight:"",     photoRequired:false},
-  {id:34, time:"-",    category:"최종마감",    title:"마대걸레",          desc:"마대걸레 풍풍으로 빨고 세척 후 창고에 넣어두기",                         optional:false,highlight:"",     photoRequired:false},
-  {id:35, time:"-",    category:"최종마감",    title:"전원스위치끄기",    desc:"에어컨 OFF/보일러가스OFF/테이블 인덕션 스위치OFF",                      optional:false,highlight:"",     photoRequired:true},
-  {id:36, time:"-",    category:"최종마감",    title:"보드판 작성",       desc:"다음날 예약작성/날짜/근무조 변경하기",                                    optional:false,highlight:"",     photoRequired:false},
-  {id:37, time:"-",    category:"최종마감",    title:"영업마감표 작성1",  desc:"손익계산서 작성",                                                         optional:false,highlight:"",     photoRequired:false},
-  {id:38, time:"-",    category:"최종마감",    title:"영업마감표 작성2",  desc:"포스 영업마감",                                                           optional:false,highlight:"",     photoRequired:false},
-  {id:39, time:"-",    category:"최종마감",    title:"영업마감표 올리기", desc:"손익계산서/근태일지/포스마감빌지/체크리스트/고객관리일지",             optional:false,highlight:"",     photoRequired:true},
+  {id:1,  title:"익일 영업준비1",    desc:"헛개수 물 채우기",                                                         highlight:"",     photoRequired:false},
+  {id:2,  title:"익일 영업준비2",    desc:"소주분무기에 소주 채우기",                                                 highlight:"",     photoRequired:false},
+  {id:3,  title:"익일 영업준비3",    desc:"주류/음료/물티슈/핸드타올 재고 확인 후 채우기",                           highlight:"",     photoRequired:false},
+  {id:4,  title:"익일 영업준비4",    desc:"숯 작업하기",                                                              highlight:"",     photoRequired:false},
+  {id:5,  title:"익일 영업준비5",    desc:"명이나물 빈그릇에 명이 채우기(선입선출)",                                  highlight:"",     photoRequired:false},
+  {id:6,  title:"익일 영업준비6",    desc:"냅킨/수저/젓가락 여분 확인 후 채우기",                                   highlight:"",     photoRequired:false},
+  {id:7,  title:"주류/음료 정리",    desc:"주류/음료 박스 창고에 옮기기 (주류中 소주는 비우기)",                     highlight:"",     photoRequired:false},
+  {id:8,  title:"카운터정리",        desc:"사탕/명함/이쑤시개 가득 채우기(항시 꽉채울것)",                           highlight:"",     photoRequired:false},
+  {id:9,  title:"육부마감1",         desc:"",highlight:"",photoRequired:false},
+  {id:10, title:"육부마감2",         desc:"",highlight:"",photoRequired:false},
+  {id:11, title:"육부익일영업준비1", desc:"",highlight:"",photoRequired:false},
+  {id:12, title:"육부익일영업준비2", desc:"",highlight:"",photoRequired:false},
+  {id:13, title:"주방익일영업준비",  desc:"익일 사용할 육수를 받아두기 : 체크하기",                                   highlight:"",     photoRequired:false},
+  {id:14, title:"착화실 마감1",      desc:"착화기 물받이 물 버리기 및 세척하기",                                     highlight:"",     photoRequired:false},
+  {id:15, title:"착화실 마감2",      desc:"착화실 바닥 쓸기",                                                         highlight:"",     photoRequired:false},
+  {id:16, title:"착화실 마감3",      desc:"착화실 닥트 전원 끄기 및 내부 정리정돈하기",                              highlight:"",     photoRequired:false},
+  {id:17, title:"쓰레기 비우기1",    desc:"홀/주방/낙원카페 쓰레기통 전부 비우기",                                   highlight:"",     photoRequired:false},
+  {id:18, title:"쓰레기 버리기2",    desc:"쓰레기통 비닐 다시 씌우기",                                               highlight:"",     photoRequired:false},
+  {id:19, title:"분리수거1",         desc:"캔/유리/플라스틱/박스 등 분리수거 밖에 내다 놓기",                        highlight:"",     photoRequired:false},
+  {id:20, title:"분리수거2",         desc:"분리수거는 꽉찰때까지 나눠지말고 그날그날 버리기",                        highlight:"",     photoRequired:false},
+  {id:21, title:"고객입장 시간 종료",desc:"21:05 까지 입장한 고객님까지만 응대 가능",                                highlight:"yellow",photoRequired:false},
+  {id:22, title:"육수기계 세척",     desc:"셀프바에 육수6~8통 채운후→육수기계 비우고 세척하기",                     highlight:"",     photoRequired:false},
+  {id:23, title:"음식물 비우기",     desc:"주방 음식물 잔반통 비우기",                                               highlight:"",     photoRequired:false},
+  {id:24, title:"중간주방 마감",     desc:"중간주방 반찬냉장고 바트뚜껑 덮고 마감하기",                             highlight:"",     photoRequired:false},
+  {id:25, title:"불판물통",          desc:"불판물통 전부 걷어내고, 새로 채우기",                                     highlight:"",     photoRequired:false},
+  {id:26, title:"주문마감 안내",     desc:"고객님께 21:35 주문마감 안내 및 추가 멘트하기\n추가멘트: '영업마감은 22:00까지니 천천히 드시면 되겠습니다'",highlight:"green",photoRequired:false},
+  {id:27, title:"닥트 청소1",        desc:"고객님 있는 테이블과 바로 양옆,앞뒤 테이블을 제외한 닥트배관 전부 분리 후 주방으로 옮기기",highlight:"red",photoRequired:false},
+  {id:28, title:"닥트 청소2",        desc:"홀 닥트의 경우 물티슈로 닦기",                                            highlight:"",     photoRequired:false},
+  {id:29, title:"셀프바 마감1",      desc:"바트 뚜껑 닫기/셀프바용 식기 별도 바구니에 모아 닫기",                   highlight:"",     photoRequired:false},
+  {id:30, title:"물버리기",          desc:"주류/음료 냉장고 물받이 물버리기",                                        highlight:"",     photoRequired:false},
+  {id:31, title:"바닥청소1",         desc:"고객님 있는 테이블 구간 전부제외 바닥 쓸기",                              highlight:"",     photoRequired:false},
+  {id:32, title:"영업마감 안내",     desc:"고객님께 영업마감 안내하기",                                              highlight:"",     photoRequired:false},
+  {id:33, title:"바닥청소1",         desc:"바닥 쓸고 닦기",                                                          highlight:"",     photoRequired:false},
+  {id:34, title:"마대걸레",          desc:"마대걸레 풍풍으로 빨고 세척 후 창고에 넣어두기",                         highlight:"",     photoRequired:false},
+  {id:35, title:"전원스위치끄기",    desc:"에어컨 OFF/보일러가스OFF/테이블 인덕션 스위치OFF",                      highlight:"",     photoRequired:true},
+  {id:36, title:"보드판 작성",       desc:"다음날 예약작성/날짜/근무조 변경하기",                                    highlight:"",     photoRequired:false},
+  {id:37, title:"영업마감표 작성1",  desc:"손익계산서 작성",                                                         highlight:"",     photoRequired:false},
+  {id:38, title:"영업마감표 작성2",  desc:"포스 영업마감",                                                           highlight:"",     photoRequired:false},
+  {id:39, title:"영업마감표 올리기", desc:"손익계산서/근태일지/포스마감빌지/체크리스트/고객관리일지",             highlight:"",     photoRequired:true},
 ];
 
 // ─── Firebase ────────────────────────────────────────────────────────────────
@@ -763,7 +756,7 @@ function getCloseChecklist() {
   const stored = loadJSON(LS_KEYS.CLOSE_CHECKLIST, null);
   if (!Array.isArray(stored) || !stored.length) return DEFAULT_CHECKLIST;
   if (typeof stored[0] === 'string') {
-    return stored.map((s,i) => ({id:i+1,time:"",category:"",title:s,desc:"",optional:false,highlight:"",photoRequired:false}));
+    return stored.map((s,i) => ({id:i+1,title:s,desc:"",highlight:"",photoRequired:false}));
   }
   return stored;
 }
@@ -1332,34 +1325,17 @@ document.querySelectorAll('#outNoteOverlay button[data-cat]').forEach(b => {
 
 // ─── 마감 체크리스트 ──────────────────────────────────────────────────────────
 function renderCloseCheckModal(items) {
-  const groups = {};
-  items.forEach(item => {
-    const key = `${item.time||"-"}||${item.category||"-"}`;
-    if (!groups[key]) groups[key] = {time:item.time||"-", category:item.category||"-", items:[]};
-    groups[key].items.push(item);
-  });
-
-  let html = "";
-  Object.values(groups).forEach(g => {
-    const timeLabel = g.time !== "-" ? `<span class="cl-time-badge">${g.time}</span>` : "";
-    const catLabel  = g.category !== "-" ? `<span class="cl-cat-badge">${g.category}</span>` : "";
-    html += `<div class="cl-group"><div class="cl-group-header">${timeLabel}${catLabel}</div>`;
-    g.items.forEach(item => {
-      const hlClass  = item.highlight ? `hl-${item.highlight}` : "";
-      const optClass = item.optional  ? "optional-item" : "";
-      const optBadge = item.optional  ? `<span class="optional-badge">선택</span>` : "";
-      const descHtml = item.desc ? `<div class="cl-item-desc">${escapeHtml(item.desc)}</div>` : "";
-      html += `<label class="cl-item ${hlClass} ${optClass}">
-        <input type="checkbox" data-id="${item.id}" ${item.optional?'data-optional':''} />
-        <div class="cl-item-body">
-          <div class="cl-item-title">${escapeHtml(item.title)}${optBadge}</div>
-          ${descHtml}
-        </div>
-      </label>`;
-    });
-    html += `</div>`;
-  });
-  return html;
+  return items.map(item => {
+    const hlClass  = item.highlight ? `hl-${item.highlight}` : "";
+    const descHtml = item.desc ? `<div class="cl-item-desc">${escapeHtml(item.desc)}</div>` : "";
+    return `<label class="cl-item ${hlClass}">
+      <input type="checkbox" data-id="${item.id}" />
+      <div class="cl-item-body">
+        <div class="cl-item-title">${escapeHtml(item.title)}</div>
+        ${descHtml}
+      </div>
+    </label>`;
+  }).join("");
 }
 
 const closeCheckOverlay = document.getElementById("closeCheckOverlay");
@@ -1371,8 +1347,8 @@ function openCloseCheckModal(items, empCode) {
   closeCheckOverlay.classList.add("show");
 
   function checkDoneState() {
-    const required = Array.from(document.querySelectorAll('#closeCheckList input[type=checkbox]:not([data-optional])'));
-    done.disabled = !required.every(cb => cb.checked);
+    const boxes = Array.from(document.querySelectorAll('#closeCheckList input[type=checkbox]'));
+    done.disabled = !boxes.every(cb => cb.checked);
   }
 
   document.querySelectorAll('#closeCheckList input[type=checkbox]').forEach(cb => cb.addEventListener('change', checkDoneState));
@@ -1390,8 +1366,7 @@ function openCloseCheckModal(items, empCode) {
 
     const handler = () => {
       const boxes = Array.from(document.querySelectorAll('#closeCheckList input[type=checkbox]'));
-      const required = boxes.filter(b => !b.hasAttribute('data-optional'));
-      if (!required.every(b => b.checked)) { toast("필수 항목을 모두 체크해주세요","danger"); return; }
+      if (!boxes.every(b => b.checked)) { toast("필수 항목을 모두 체크해주세요","danger"); return; }
 
       const checkedItems = boxes.filter(b => b.checked).map(b => {
         const id = Number(b.dataset.id);
@@ -1416,11 +1391,8 @@ function renderClEditTable(items) {
         <span class="cl-drag-handle" title="드래그하여 순서 변경">☰</span>
       </td>
       <td style="color:var(--muted);font-size:12px;text-align:center;">${idx+1}</td>
-      <td><input type="text" class="cl-ed-time"     value="${escapeHtml(item.time||'')}"     placeholder="21:00"  style="width:60px;" /></td>
-      <td><input type="text" class="cl-ed-cat"      value="${escapeHtml(item.category||'')}" placeholder="구분"   style="width:80px;" /></td>
       <td><input type="text" class="cl-ed-title"    value="${escapeHtml(item.title||'')}"    placeholder="항목명" style="width:120px;" /></td>
       <td><input type="text" class="cl-ed-desc"     value="${escapeHtml(item.desc||'')}"     placeholder="설명"   style="width:180px;" /></td>
-      <td style="text-align:center;"><input type="checkbox" class="cl-ed-opt" ${item.optional?'checked':''} /></td>
       <td>
         <select class="cl-ed-hl">
           <option value=""      ${item.highlight===''?'selected':''}>없음</option>
@@ -1489,11 +1461,8 @@ function initClDragDrop() {
 function readClEditTable() {
   return Array.from(document.querySelectorAll('#clEditTableBody tr')).map((tr, i) => ({
     id:         i + 1,
-    time:       tr.querySelector('.cl-ed-time')?.value.trim()  || "",
-    category:   tr.querySelector('.cl-ed-cat')?.value.trim()   || "",
     title:      tr.querySelector('.cl-ed-title')?.value.trim() || "",
     desc:       tr.querySelector('.cl-ed-desc')?.value.trim()  || "",
-    optional:   tr.querySelector('.cl-ed-opt')?.checked  || false,
     highlight:  tr.querySelector('.cl-ed-hl')?.value || "",
   }));
 }
@@ -1507,7 +1476,7 @@ bindClick("btnOpenChecklistEdit", async () => {
 bindClick("btnCloseChecklistEdit", () => document.getElementById("checklistEditOverlay").classList.remove("show"));
 bindClick("btnClAddRow", () => {
   const items = readClEditTable();
-  items.push({id:items.length+1, time:"", category:"", title:"", desc:"", optional:false, highlight:""});
+  items.push({id:items.length+1, title:"", desc:"", highlight:""});
   renderClEditTable(items);
 });
 bindClick("btnClSave", () => {
