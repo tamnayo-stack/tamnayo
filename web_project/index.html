@@ -219,6 +219,43 @@
     #noticeOverlay,#closeCheckOverlay,#outNoteOverlay,.toast{z-index:5000!important;}
     #wagePromptOverlay,#wagePinOverlay,#wageCalOverlay{z-index:6000!important;}
     #pinOverlay{z-index:9999!important;}
+    /* 색 구분 */
+    body{font-size:16px;}
+    :root{--muted:#4d5965;}
+    .tag.in{color:#fff;background:var(--good);}
+    .tag.out{color:#fff;background:var(--bad);}
+    .tag.late{color:#fff;background:#d6453d;}
+    .tag.juhyu{color:#7a4a00;background:#ffe2a8;}
+    .tag.adj{color:#17406b;background:#d7e6f5;}
+    .tag.good{color:#0b5c3b;background:#cdeedd;}
+    .tag.shiftClose{border-color:transparent;color:#4a2a82;background:#e6dcf7;}
+    .tag.shiftMid{border-color:transparent;color:#17406b;background:#d7e6f5;}
+    .pageHead h1{color:var(--accent);}
+    .card h2,.subHead{border-left:4px solid var(--accent);padding-left:9px;}
+    .staffTile.on{background:#e7f6ee;border-color:#8fcfae;border-left-color:var(--good);}
+    .staffTile.on .st::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--good);margin-right:6px;}
+    .staffTile.sel,.staffTile.on.sel{border-color:var(--accent);background:#dbe8f5;}
+    .punchWho:not(.empty){color:var(--accent);}
+    #attStatus.on{color:var(--good);}
+    .stIn{color:var(--good);font-weight:600;}
+    .stOut{color:var(--bad);font-weight:600;}
+    th{background:#e3e9f0;color:#33414f;}
+    tbody tr:nth-child(even) td{background:#f8fafb;}
+    .calCellHeader{background:#e3e9f0;border-radius:4px;padding:5px 0;color:#33414f;}
+    .calDay.sun .calNum{color:#c9302c;}
+    .calDay.sat .calNum{color:#1f5fa8;}
+    .calDay.has{background:#eaf3fb;border-color:#b5d0ea;}
+    .calDay.today{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);}
+    .calDay.today .calNum{background:var(--accent);color:#fff!important;border-radius:4px;padding:0 6px;}
+    .calTime{color:var(--text);}
+    .calPay{font-size:12px;color:var(--good);font-weight:700;}
+    .summary-panel{background:#f2f6fa;border-color:#c5d4e3;}
+    .summary-item.total{background:var(--accent);border-radius:var(--ctl);padding:14px;border:none;}
+    .summary-item.total .summary-title{color:#cfdfee;}
+    .summary-item.total .summary-value{color:#fff;font-size:26px!important;}
+    .juhyu-row strong{color:#9a5b00;}
+    .dayEditor{background:#f2f6fa;}
+    .navTab.active{color:var(--accent);}
     @media(prefers-reduced-motion:reduce){*{transition:none!important;}}
   </style>
 </head>
@@ -410,7 +447,7 @@
       <div style="flex:1;"><label>정시 인정 허용 범위 (분)</label><input id="payGraceMin" type="number" inputmode="numeric" min="0" /></div>
       <button class="btn small primary" id="btnSavePaySettings" style="align-self:flex-end;">저장</button>
     </div>
-    <div class="note">최저시급은 수습기간 급여 계산에 씁니다.<br/>예정 종료시간보다 허용 범위 안에서 일찍 퇴근하면 종료시간까지 인정하고, 그보다 일찍 퇴근하면 실제 퇴근시각까지만 계산합니다. 출근도 같은 기준입니다.</div>
+    <div class="note">최저시급은 수습기간 급여 계산에 씁니다.<br/>예정 종료시간보다 허용 범위 안에서 일찍 퇴근하면 종료시간까지 인정하고, 그보다 일찍 퇴근하면 실제 퇴근시각까지만 계산합니다.<br/>지각은 표시만 하고, 허용 범위 안이면 예정 시작시간부터 계산합니다. 그보다 늦으면 실제 출근시각부터 계산합니다.</div>
         </div>
         <div class="card">
           <h2>마감 체크리스트</h2>
@@ -1053,9 +1090,9 @@ function getAdjustedStartTime(emp, inTs, outTs) {
   if (!emp || !emp.workStart) return inTs;
   const w = getSchedWindow(emp, inTs, outTs);
   if (!w) return inTs;                              // 예정 시간과 안 겹치는 근무(땜빵 등): 실제 출근시각
-  if (inTs >= w.start) return inTs;                 // 지각: 실제 출근시각
-  if (w.start - inTs > getGraceMs()) return inTs;   // 허용 범위보다 훨씬 일찍 나온 경우(연속 근무·땜빵): 실제 출근시각
-  return w.start;                                   // 조금 일찍 찍은 경우: 예정 시작시간부터
+  // 예정 시작과 허용 범위 넘게 차이 나면(연속 근무·잠깐 땜빵 등) 실제 출근시각
+  if (Math.abs(inTs - w.start) > getGraceMs()) return inTs;
+  return w.start;                                   // 조금 일찍 찍었거나 지각한 경우: 예정 시작시간부터 (지각은 표시만 하고 급여는 깎지 않음)
 }
 
 function getScheduledEndTime(emp, inTs, outTs) {
@@ -1169,7 +1206,7 @@ function onCodeChanged() {
   if (!e) { attName.value=""; who.textContent="직원을 선택하세요"; who.classList.add("empty"); attStatus.textContent="-"; attLast.textContent="-"; return; }
   attName.value = e.name; who.textContent = e.name; who.classList.remove("empty");
   const l = getLastEvent(c), working = !!l && l.type==="IN";
-  attStatus.textContent = working ? "근무 중" : "퇴근";
+  attStatus.textContent = working ? "근무 중" : "퇴근"; attStatus.classList.toggle("on", working);
   attLast.textContent   = l ? `${l.type==="IN"?"출근":"퇴근"} ${fmtTS(l.ts).slice(0,16)}` : "기록 없음";
   (working ? bIn : bOut).classList.add("off");
 }
@@ -1317,6 +1354,9 @@ function renderWageCalendar(empCode) {
     if (dk === todayKey()) cell.classList.add("today");
     const hol = isHoliday(dk);
     const st  = calcDayStats(dk, empCode);
+    const dw = new Date(year,month-1,d).getDay();
+    if (dw===0 || hol) cell.classList.add("sun"); else if (dw===6) cell.classList.add("sat");
+    if (st.has) cell.classList.add("has");
     let inner = `<div class="calNum" style="${hol?'color:var(--bad);':''}">${d}${hol?' 공휴일':''}</div>`;
     if (new Date(year,month-1,d).getDay()===0) {
       const j = getWeeklyJuhyu(new Date(year,month-1,d), empCode);
@@ -1360,7 +1400,7 @@ function renderWageCalendar(empCode) {
     sumHtml += `<div class="juhyu-row"><span style="font-weight:700;">합계</span><strong>+${totalJuhyu.toLocaleString()}원</strong></div>`;
     sumHtml += `</div></div>`;
   }
-  sumHtml += `<div class="summary-item" style="border:none;padding-top:8px;"><div class="summary-title">세전 예상 급여 (기본+주휴)</div><div class="summary-value" style="font-size:24px;">${(totalBase+totalJuhyu).toLocaleString()}원</div></div>`;
+  sumHtml += `<div class="summary-item total"><div class="summary-title">세전 예상 급여 (기본+주휴)</div><div class="summary-value" style="font-size:24px;">${(totalBase+totalJuhyu).toLocaleString()}원</div></div>`;
   document.getElementById("wageCalSummary").innerHTML = sumHtml;
 }
 
@@ -1379,7 +1419,7 @@ bindClick("wageCalClose", () => { document.getElementById("wageCalOverlay").styl
 function renderRecent() {
   const rows = getLogs().slice(-C.RECENT_LOG_COUNT).reverse();
   document.getElementById("recentTable").innerHTML = rows.map(l =>
-    `<tr><td><span class="tag ${l.type.toLowerCase()}">${l.type==="IN"?"출근":"퇴근"}</span></td><td class="nameCell">${escapeHtml(l.name)}</td><td>${l.type==="IN"?"정상출근":"정상퇴근"}</td></tr>`
+    `<tr><td><span class="tag ${l.type.toLowerCase()}">${l.type==="IN"?"출근":"퇴근"}</span></td><td class="nameCell">${escapeHtml(l.name)}</td><td class="${l.type==="IN"?"stIn":"stOut"}">${l.type==="IN"?"정상출근":"정상퇴근"}</td></tr>`
   ).join("") || `<tr><td colspan="3" class="muted">기록이 없습니다</td></tr>`;
 }
 function renderQuickButtons() {
@@ -1420,7 +1460,7 @@ function renderEmployees() {
   const q = document.getElementById("empSearch").value.toLowerCase();
   const emps = getEmployees().filter(e => e.code.includes(q) || e.name.toLowerCase().includes(q));
   document.getElementById("empTable").innerHTML = emps.length
-    ? emps.map(e => `<tr style="${e.resigned?'opacity:.5;':''}"><td>${e.code}${e.resigned?'<span class="tag" style="margin-left:6px;">퇴사</span>':''}</td><td class="nameCell">${escapeHtml(e.name)}</td><td class="muted">${e.shiftType==="CLOSE"?"마감":"미들"}</td><td class="muted">${(e.wage||0).toLocaleString()} / ${e.wageWeekend?e.wageWeekend.toLocaleString():'-'}${isProbation(e,todayKey())?`<br><span class="tag adj" style="margin-left:0;">수습 ~${e.probationEnd.slice(5)} (${getMinWage(todayKey()).toLocaleString()}원)</span>`:''}${(!e.resigned && (e.wage||0) < getMinWage(todayKey()))?`<br><span class="tag late">최저시급 미달</span>`:''}</td><td class="muted">${e.workStart}~${e.workEnd}</td><td style="text-align:right;white-space:nowrap;"><button class="btn small" onclick="window.editEmp('${e.code}')">수정</button> <button class="btn small" onclick="window.toggleResign('${e.code}')">${e.resigned?'복귀':'퇴사'}</button> <button class="btn small bad" onclick="window.delEmp('${e.code}')">삭제</button></td></tr>`).join("")
+    ? emps.map(e => `<tr style="${e.resigned?'opacity:.5;':''}"><td>${e.code}${e.resigned?'<span class="tag" style="margin-left:6px;">퇴사</span>':''}</td><td class="nameCell">${escapeHtml(e.name)}</td><td><span class="tag ${e.shiftType==="CLOSE"?"shiftClose":"shiftMid"}">${e.shiftType==="CLOSE"?"마감":"미들"}</span></td><td class="muted">${(e.wage||0).toLocaleString()} / ${e.wageWeekend?e.wageWeekend.toLocaleString():'-'}${isProbation(e,todayKey())?`<br><span class="tag adj" style="margin-left:0;">수습 ~${e.probationEnd.slice(5)} (${getMinWage(todayKey()).toLocaleString()}원)</span>`:''}${(!e.resigned && (e.wage||0) < getMinWage(todayKey()))?`<br><span class="tag late">최저시급 미달</span>`:''}</td><td class="muted">${e.workStart}~${e.workEnd}</td><td style="text-align:right;white-space:nowrap;"><button class="btn small" onclick="window.editEmp('${e.code}')">수정</button> <button class="btn small" onclick="window.toggleResign('${e.code}')">${e.resigned?'복귀':'퇴사'}</button> <button class="btn small bad" onclick="window.delEmp('${e.code}')">삭제</button></td></tr>`).join("")
     : `<tr><td colspan="6" class="muted">등록된 직원이 없습니다</td></tr>`;
 }
 bindClick("btnAddEmp", async () => {
@@ -1797,6 +1837,9 @@ function renderCalendar() {
     if (k===selectedLogDate) div.classList.add("selected");
     const hol = isHoliday(k);
     const st  = calcDayStats(k, tFilter);
+    const dw = new Date(calYear,calMonth-1,d).getDay();
+    if (dw===0 || hol) div.classList.add("sun"); else if (dw===6) div.classList.add("sat");
+    if (st.has) div.classList.add("has");
     let inner = `<div class="calNum" style="${hol?'color:var(--bad);':''}">${d}${hol?' 공휴일':''}</div>`;
     if (new Date(calYear,calMonth-1,d).getDay()===0) {
       const j = getWeeklyJuhyu(new Date(calYear,calMonth-1,d), tFilter);
@@ -1852,9 +1895,9 @@ function updateMonthlyWageEstimate() {
     });
     html += `<div class="juhyu-row"><span style="font-weight:700;">합계</span><strong>+${totalJuhyu.toLocaleString()}원</strong></div>`;
   } else { html += `<div class="juhyu-row none">발생 없음</div>`; }
-  html += `</div></div><div class="summary-item"><div class="summary-title">세전 예상 급여 (기본+주휴)</div><div class="summary-value" style="font-size:24px;">${(totalBase+totalJuhyu).toLocaleString()}원</div></div>`;
+  html += `</div></div><div class="summary-item total"><div class="summary-title">세전 예상 급여 (기본+주휴)</div><div class="summary-value" style="font-size:24px;">${(totalBase+totalJuhyu).toLocaleString()}원</div></div>`;
   const lates = getLateList(new Date(calYear,calMonth-1,1).getTime(), new Date(calYear,calMonth,0,23,59,59,999).getTime(), tEmp);
-  html += `<div class="summary-item"><div class="summary-title">지각</div><div class="summary-value" style="font-size:15px;">${lates.length ? `${lates.length}회 (총 ${lates.reduce((a,x)=>a+x.min,0)}분)` : "없음"}</div></div>`;
+  html += `<div class="summary-item"><div class="summary-title">지각</div><div class="summary-value" style="font-size:15px;${lates.length?'color:#d6453d;':''}">${lates.length ? `${lates.length}회 (총 ${lates.reduce((a,x)=>a+x.min,0)}분)` : "없음"}</div></div>`;
   const warns = getPayWarnings(prefix, tEmp);
   if (warns.length) html += `<div class="summary-item" style="border:none;"><div class="summary-title" style="color:var(--bad);">확인 필요 ${warns.length}건</div><div style="font-size:13px;line-height:1.6;color:var(--bad);font-weight:600;">${warns.map(escapeHtml).join("<br/>")}</div></div>`;
   el.innerHTML = html;
