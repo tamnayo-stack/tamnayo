@@ -1427,7 +1427,6 @@ function renderWageCalendar(empCode) {
       const j = getWeeklyJuhyu(new Date(year,month-1,d), empCode);
       if (j>0) inner += `<span class="tag juhyu">주휴 +${j.toLocaleString()}</span>`;
     }
-    inner += lateTagHtml(dk, empCode);
     if (st.has) inner += `<div class="calData"><span class="calTime">${st.h>0?st.h+'시간 ':''}${st.m}분</span>${st.pay>0?`<span class="calPay">${st.pay.toLocaleString()}원</span>`:''}</div>`;
     cell.innerHTML = inner;
     g.appendChild(cell);
@@ -2029,13 +2028,12 @@ async function savePayImage() {
     const x = PAD + c*(cw+GAP), y = calTop + 34 + r*(ch+GAP);
     const dk = getDayKey(year, month, d), hol = isHoliday(dk);
     const st = calcDayStats(dk, emp.code);
-    rr(x, y, cw, ch, 6, st.has ? C_.has : "#fff", st.has ? C_.hasLine : C_.line);
+    const worked = st.has && (st.h || st.m);
+    rr(x, y, cw, ch, 6, worked ? C_.has : "#fff", worked ? C_.hasLine : C_.line);
     txt(String(d)+(hol?" 공휴일":""), x+10, y+24, 16, 600, (c===0||hol)?C_.bad:(c===6?C_.sat:C_.muted));
     let ty = y+34;
     if (c===0) { const j = getWeeklyJuhyu(new Date(year,month-1,d), emp.code); if (j>0) { pill(`주휴 +${j.toLocaleString()}`, x+8, ty, C_.juhyuBg, C_.juhyuTx, 12); ty += 24; } }
-    const late = getDayLate(dk, emp.code);
-    if (late.length) pill(`지각 ${late.reduce((a,l)=>a+l.min,0)}분`, x+8, ty, C_.late, "#fff", 12);
-    if (st.has && (st.h || st.m)) {
+    if (worked) {
       txt(`${st.h>0?st.h+"시간 ":""}${st.m}분`, x+cw-10, y+ch-30, 16, 600, C_.text, "right");
       txt(`${st.pay.toLocaleString()}원`, x+cw-10, y+ch-11, 15, 700, C_.good, "right");
     }
@@ -2047,9 +2045,8 @@ async function savePayImage() {
   const h = Math.floor(sum.ms/3600000), m = Math.floor((sum.ms%3600000)/60000);
   const col = (label, val, x, color=C_.text) => { txt(label, x, sumTop+40, 15, 600, C_.muted); txt(val, x, sumTop+72, 24, 700, color); };
   col("근무시간", `${h}시간 ${m}분`, sx+24);
-  col("기본 급여", `${sum.base.toLocaleString()}원`, sx+24+sw*0.25);
-  col("주휴수당", `${sum.juhyuTotal.toLocaleString()}원`, sx+24+sw*0.5, sum.juhyuTotal?C_.juhyuTx:C_.text);
-  col("지각", sum.lates.length ? `${sum.lates.length}회 (${sum.lates.reduce((a,l)=>a+l.min,0)}분)` : "없음", sx+24+sw*0.75, sum.lates.length?C_.late:C_.text);
+  col("기본 급여", `${sum.base.toLocaleString()}원`, sx+24+sw/3);
+  col("주휴수당", `${sum.juhyuTotal.toLocaleString()}원`, sx+24+sw*2/3, sum.juhyuTotal?C_.juhyuTx:C_.text);
   g.strokeStyle=C_.line; g.beginPath(); g.moveTo(sx+24, sumTop+96); g.lineTo(sx+sw-24, sumTop+96); g.stroke();
   txt("주휴수당 내역", sx+24, sumTop+126, 15, 600, C_.muted);
   if (sum.juhyu.length) sum.juhyu.forEach((j,i) => {
