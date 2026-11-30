@@ -358,10 +358,8 @@
         <select id="logFilterEmp" style="width:auto;min-width:180px;" aria-label="직원 선택"></select>
         <span class="pill">기록 <strong id="logTotal">0</strong>건</span>
         <div class="spacer"></div>
+        <button class="btn small" id="btnSavePayImage">급여 달력 이미지 저장</button>
         <button class="btn small primary" id="btnAddShift">근무 추가</button>
-        <input type="file" id="csvFileInput" accept=".csv" style="display:none;" />
-        <button class="btn small" id="btnImportCsv">CSV 불러오기</button>
-        <button class="btn small" id="btnExportCsv">CSV 내보내기</button>
       </div>
       <div class="log-dashboard">
         <div class="cal-wrapper">
@@ -476,6 +474,11 @@
       <input id="tgSystemLogEnabled" type="checkbox" style="width:18px;height:18px;" />
       <span class="muted" style="font-size:12px;">시스템 로그도 텔레그램으로 받기</span>
     </label>
+        </div>
+        <div class="card">
+          <h2>백업</h2>
+          <div class="note" style="margin-top:0;">전체 출퇴근 기록을 엑셀에서 열 수 있는 파일로 내려받습니다. 서버 데이터가 지워지거나 잘못 수정될 때를 대비해 한 달에 한 번 받아두세요.</div>
+          <div class="row" style="margin-top:10px;"><button class="btn" id="btnExportCsv">전체 기록 내려받기</button></div>
         </div>
         <div class="card">
           <h2>기기 로그인</h2>
@@ -1965,6 +1968,116 @@ function updateMonthlyWageEstimate() {
   el.innerHTML = html;
 }
 
+// ─── 급여 달력 이미지 (직원 전달용) ───────────────────────────────────────────
+function computeMonthPay(emp, year, month) {
+  const prefix = `${year}-${String(month).padStart(2,"0")}`;
+  let base=0, ms=0;
+  getShiftPairs(emp.code).filter(p => dateKey(p.inTs).startsWith(prefix)).forEach(p => {
+    const a = getAdjustedStartTime(emp, p.inTs, p.outTs), b = getAdjustedWorkTime(emp, p.inTs, p.outTs, p.outNote);
+    if (b <= a) return; ms += b-a; base += roundPay(((b-a)/3600000)*resolveWage(emp, dateKey(p.inTs)));
+  });
+  const juhyu = [];
+  const dt = new Date(year, month-1, 1);
+  while (dt.getMonth()===month-1) {
+    if (dt.getDay()===0) {
+      const amt = getWeeklyJuhyu(new Date(dt), emp.code);
+      if (amt > 0) { const sd = new Date(dt); sd.setDate(sd.getDate()-6); juhyu.push({range:`${sd.getMonth()+1}/${sd.getDate()}~${dt.getMonth()+1}/${dt.getDate()}`, amount:amt}); }
+    }
+    dt.setDate(dt.getDate()+1);
+  }
+  const lates = getLateList(new Date(year,month-1,1).getTime(), new Date(year,month,0,23,59,59,999).getTime(), emp.code);
+  return {base, ms, juhyu, juhyuTotal: juhyu.reduce((a,j)=>a+j.amount,0), lates};
+}
+
+async function savePayImage() {
+  const code = document.getElementById("logFilterEmp").value;
+  const emp = findEmpByCode(code);
+  if (!emp) return toast("위에서 직원을 먼저 선택하세요", "danger");
+  try { await document.fonts?.ready; } catch {}
+  const year = calYear, month = calMonth;
+  const sum = computeMonthPay(emp, year, month);
+  const F = getComputedStyle(document.body).fontFamily;
+  const W = 1200, PAD = 40, GAP = 6;
+  const cw = (W - PAD*2 - GAP*6) / 7, ch = 104;
+  const startDow = new Date(year, month-1, 1).getDay(), days = new Date(year, month, 0).getDate();
+  const rows = Math.ceil((startDow + days) / 7);
+  const calTop = 150, calH = 34 + rows*(ch+GAP);
+  const sumTop = calTop + calH + 24;
+  const sumH = 210 + Math.max(sum.juhyu.length,1)*30;
+  const H = sumTop + sumH + PAD;
+  const scale = 2;
+  const cv = document.createElement("canvas"); cv.width = W*scale; cv.height = H*scale;
+  const g = cv.getContext("2d"); g.scale(scale, scale);
+  const C_ = {text:"#17212b", muted:"#4d5965", line:"#d5dae0", accent:"#1f4e79", good:"#0f7b4f", bad:"#c9302c", sat:"#1f5fa8", has:"#eaf3fb", hasLine:"#b5d0ea", head:"#e3e9f0", juhyuBg:"#ffe2a8", juhyuTx:"#7a4a00", late:"#d6453d"};
+  const font = (sz, w=400) => `${w} ${sz}px ${F}`;
+  const rr = (x,y,w,h,r,fill,stroke) => { g.beginPath(); g.roundRect(x,y,w,h,r); if (fill){g.fillStyle=fill;g.fill();} if (stroke){g.strokeStyle=stroke;g.lineWidth=1;g.stroke();} };
+  const txt = (t,x,y,sz,w,color,align="left") => { g.font=font(sz,w); g.fillStyle=color; g.textAlign=align; g.textBaseline="alphabetic"; g.fillText(t,x,y); };
+  const pill = (t,x,y,bg,fg,sz=13) => { g.font=font(sz,700); const tw=g.measureText(t).width; rr(x,y,tw+12,sz+9,4,bg); txt(t,x+6,y+sz+2,sz,700,fg); };
+
+  g.fillStyle="#fff"; g.fillRect(0,0,W,H);
+  txt(`${emp.name}님 ${month}월 급여`, PAD, 70, 34, 700, C_.text);
+  txt(`${year}년 ${month}월 1일 ~ ${month}월 ${days}일 · 탐나는피자 화성남양점`, PAD, 106, 17, 400, C_.muted);
+  txt(`세전 ${(sum.base+sum.juhyuTotal).toLocaleString()}원`, W-PAD, 78, 30, 700, C_.accent, "right");
+
+  ["일","월","화","수","목","금","토"].forEach((d,i) => {
+    const x = PAD + i*(cw+GAP);
+    rr(x, calTop, cw, 28, 4, C_.head);
+    txt(d, x+cw/2, calTop+20, 15, 700, i===0?C_.bad:(i===6?C_.sat:"#33414f"), "center");
+  });
+  for (let d=1; d<=days; d++) {
+    const idx = startDow + d - 1, r = Math.floor(idx/7), c = idx%7;
+    const x = PAD + c*(cw+GAP), y = calTop + 34 + r*(ch+GAP);
+    const dk = getDayKey(year, month, d), hol = isHoliday(dk);
+    const st = calcDayStats(dk, emp.code);
+    rr(x, y, cw, ch, 6, st.has ? C_.has : "#fff", st.has ? C_.hasLine : C_.line);
+    txt(String(d)+(hol?" 공휴일":""), x+10, y+24, 16, 600, (c===0||hol)?C_.bad:(c===6?C_.sat:C_.muted));
+    let ty = y+34;
+    if (c===0) { const j = getWeeklyJuhyu(new Date(year,month-1,d), emp.code); if (j>0) { pill(`주휴 +${j.toLocaleString()}`, x+8, ty, C_.juhyuBg, C_.juhyuTx, 12); ty += 24; } }
+    const late = getDayLate(dk, emp.code);
+    if (late.length) pill(`지각 ${late.reduce((a,l)=>a+l.min,0)}분`, x+8, ty, C_.late, "#fff", 12);
+    if (st.has && (st.h || st.m)) {
+      txt(`${st.h>0?st.h+"시간 ":""}${st.m}분`, x+cw-10, y+ch-30, 16, 600, C_.text, "right");
+      txt(`${st.pay.toLocaleString()}원`, x+cw-10, y+ch-11, 15, 700, C_.good, "right");
+    }
+  }
+
+  // 요약
+  const sx = PAD, sw = W-PAD*2;
+  rr(sx, sumTop, sw, sumH, 8, "#f2f6fa", "#c5d4e3");
+  const h = Math.floor(sum.ms/3600000), m = Math.floor((sum.ms%3600000)/60000);
+  const col = (label, val, x, color=C_.text) => { txt(label, x, sumTop+40, 15, 600, C_.muted); txt(val, x, sumTop+72, 24, 700, color); };
+  col("근무시간", `${h}시간 ${m}분`, sx+24);
+  col("기본 급여", `${sum.base.toLocaleString()}원`, sx+24+sw*0.25);
+  col("주휴수당", `${sum.juhyuTotal.toLocaleString()}원`, sx+24+sw*0.5, sum.juhyuTotal?C_.juhyuTx:C_.text);
+  col("지각", sum.lates.length ? `${sum.lates.length}회 (${sum.lates.reduce((a,l)=>a+l.min,0)}분)` : "없음", sx+24+sw*0.75, sum.lates.length?C_.late:C_.text);
+  g.strokeStyle=C_.line; g.beginPath(); g.moveTo(sx+24, sumTop+96); g.lineTo(sx+sw-24, sumTop+96); g.stroke();
+  txt("주휴수당 내역", sx+24, sumTop+126, 15, 600, C_.muted);
+  if (sum.juhyu.length) sum.juhyu.forEach((j,i) => {
+    txt(`${j.range}`, sx+24, sumTop+156+i*30, 16, 400, C_.text);
+    txt(`+${j.amount.toLocaleString()}원`, sx+sw*0.5-24, sumTop+156+i*30, 16, 700, C_.juhyuTx, "right");
+  }); else txt("해당 없음", sx+24, sumTop+156, 16, 400, C_.muted);
+  const bx = sx+sw*0.55, bw = sw*0.45-24, by = sumTop+112, bh = 84;
+  rr(bx, by, bw, bh, 8, C_.accent);
+  txt("세전 예상 급여 (기본 + 주휴)", bx+20, by+30, 15, 600, "#cfdfee");
+  txt(`${(sum.base+sum.juhyuTotal).toLocaleString()}원`, bx+20, by+68, 32, 700, "#fff");
+  txt("세금·보험료 공제 전 금액입니다.", sx+24, sumTop+sumH-18, 13, 400, C_.muted);
+
+  const fname = `${emp.name}_${month}월.png`;
+  cv.toBlob(async (blob) => {
+    if (!blob) return toast("이미지를 만들지 못했습니다", "danger");
+    const file = new File([blob], fname, {type:"image/png"});
+    // 아이패드·휴대폰: 공유 시트(사진 저장·카톡 전송), PC: 파일 다운로드
+    if (navigator.canShare && navigator.canShare({files:[file]}) && /iPad|iPhone|Android/i.test(navigator.userAgent + (navigator.maxTouchPoints>1?" iPad":""))) {
+      try { await navigator.share({files:[file], title:fname}); return; } catch (e) { if (e.name === "AbortError") return; }
+    }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fname;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast(`${fname} 저장했습니다`);
+  }, "image/png");
+  recordAction("급여 이미지 저장", `${emp.name} ${year}-${month}`);
+}
+bindClick("btnSavePayImage", savePayImage);
+
 // ─── 근태 로그 ────────────────────────────────────────────────────────────────
 function renderLogFilterOptions() {
   const sel=document.getElementById("logFilterEmp"), old=sel.value;
@@ -2222,32 +2335,12 @@ function downloadFile(fn, txt, mime) {
   a.href=URL.createObjectURL(b); a.download=fn; document.body.appendChild(a); a.click(); a.remove();
 }
 function exportCsv() {
-  const f=document.getElementById("logFilterEmp").value, l=getLogs().filter(x=>!f||x.code===f);
+  const l=getLogs();
   const csv="id,type,code,name,ts,time,note\n"+l.map(x=>`${x.id},${x.type},${x.code},"${x.name}",${x.ts},"${fmtTS(x.ts)}","${(x.note||"").replace(/"/g,'""')}"`).join("\n");
-  downloadFile(`근태_${todayKey()}.csv`, csv, "text/csv;charset=utf-8");
+  downloadFile(`근태백업_${todayKey()}.csv`, "\ufeff"+csv, "text/csv;charset=utf-8");
 }
-bindClick("btnExportCsv", async () => { if(await ensureAdmin()) exportCsv(); });
+bindClick("btnExportCsv", async () => { if(await ensureAdmin("백업 내려받기")) exportCsv(); });
 
-document.getElementById("csvFileInput").addEventListener("change", function(e) {
-  const file=e.target.files[0]; if(!file) return;
-  const reader=new FileReader();
-  reader.onload = (ev) => {
-    try {
-      const lines=String(ev.target.result||"").replace(/^\ufeff/,"").split(/\r?\n/).filter(l=>l.trim());
-      if(lines.length<=1) return toast("불러올 데이터가 없습니다","danger");
-      const existing=getLogs(); let maxId=existing.reduce((m,l)=>Math.max(m,Number(l.id)),0), cnt=0;
-      lines.slice(1).forEach(line => {
-        const cols=parseCSVLine(line); if(cols.length<5) return;
-        const type=cols[1]?.trim(), code=pad4(normalizeCode(cols[2]?.trim()||"")), name=cols[3]?.trim()||"", ts=Number(cols[4]?.trim()), note=cols[6]?.trim()||"";
-        if(!type||!ts) return;
-        if(!existing.some(l=>l.ts===ts&&l.code===code)) { maxId++; existing.push({id:maxId,type,code,name,ts,note}); cnt++; }
-      });
-      setLogs(existing); this.value=""; toast(`${cnt}건을 불러왔습니다`); renderLogAll(); renderAttendancePanel();
-    } catch(err) { console.error(err); toast("파일을 읽지 못했습니다","danger"); }
-  };
-  reader.readAsText(file);
-});
-bindClick("btnImportCsv", async () => { if(await ensureAdmin("CSV 불러오기")) document.getElementById("csvFileInput").click(); });
 
 // ─── 시스템 로그 ──────────────────────────────────────────────────────────────
 function renderActionLog() {
