@@ -219,6 +219,7 @@
     #noticeOverlay,#closeCheckOverlay,#outNoteOverlay,.toast{z-index:5000!important;}
     #wagePromptOverlay,#wagePinOverlay,#wageCalOverlay{z-index:6000!important;}
     #pinOverlay{z-index:9999!important;}
+    #loginOverlay{z-index:9998!important;}
     /* 색 구분 */
     body{font-size:16px;}
     :root{--muted:#4d5965;}
@@ -477,6 +478,14 @@
     </label>
         </div>
         <div class="card">
+          <h2>기기 로그인</h2>
+          <div class="note" id="deviceLoginState" style="margin-top:0;"></div>
+          <div class="row" style="margin-top:10px;">
+            <button class="btn" id="btnDeviceLogin">이 기기 로그인</button>
+            <button class="btn" id="btnDeviceLogout" hidden>로그아웃</button>
+          </div>
+        </div>
+        <div class="card">
           <h2>시스템 로그</h2>
           <div class="row"><button class="btn" id="btnOpenActionLog">최근 로그 보기</button></div>
         </div>
@@ -488,6 +497,23 @@
 <div class="toast" id="toast"></div>
 
 <div id="adminMenuOverlay" hidden></div>
+
+<!-- 기기 로그인 -->
+<div class="modalOverlay" id="loginOverlay" role="dialog" aria-modal="true">
+  <div class="modal" style="width:min(400px,100%);">
+    <h3>기기 로그인</h3>
+    <div class="muted">매장 계정으로 한 번 로그인하면 이 기기에서 계속 유지됩니다.</div>
+    <label style="margin-top:14px;">이메일</label>
+    <input id="loginEmail" type="email" autocomplete="username" autocapitalize="off" />
+    <label style="margin-top:10px;">비밀번호</label>
+    <input id="loginPassword" type="password" autocomplete="current-password" />
+    <div class="fieldError" id="loginError"></div>
+    <div class="modalActions" style="margin-top:8px;">
+      <button class="btn" id="loginCancel">닫기</button>
+      <button class="btn primary" id="loginSubmit">로그인</button>
+    </div>
+  </div>
+</div>
 
 <!-- 관리자 PIN -->
 <div class="modalOverlay" id="pinOverlay" role="dialog" aria-modal="true">
@@ -761,6 +787,7 @@ const DEFAULT_CHECKLIST = [
 // ─── Firebase ────────────────────────────────────────────────────────────────
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { getDatabase, ref, update, onValue, get } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
 const firebaseConfig = {
   apiKey:"AIzaSyAbdEqVxEOcA3qFEcYEH9yuvNRx_CTMxhE",
@@ -772,13 +799,24 @@ const firebaseConfig = {
 };
 const app = initializeApp(firebaseConfig);
 const db  = getDatabase(app);
+const auth = getAuth(app);
 
 let SERVER_CACHE = {};
 let fbReadyResolve;
 const fbReady = new Promise(r => { fbReadyResolve = r; });
 let fbFirstLoad = false;
 
-onValue(ref(db, 'tamnaData'), (snapshot) => {
+let todayNoticeCache = { text: "", duration: 5 };
+let todayNoticeReadyResolve;
+const todayNoticeReady = new Promise(r => { todayNoticeReadyResolve = r; });
+let todayNoticeFirstLoad = false;
+
+// 서버 데이터 구독. 로그인 상태가 바뀔 때마다 다시 연결한다.
+let unsubMain = null, unsubNotice = null, syncDenied = false;
+function attachSync() {
+  if (unsubMain) unsubMain(); if (unsubNotice) unsubNotice();
+  syncDenied = false;
+  unsubMain = onValue(ref(db, 'tamnaData'), (snapshot) => {
   const data = snapshot.val();
   SERVER_CACHE = data || {};
   if (!fbFirstLoad) { fbFirstLoad = true; fbReadyResolve(); }
@@ -789,29 +827,53 @@ onValue(ref(db, 'tamnaData'), (snapshot) => {
     if (typeof renderEmployees === 'function') renderEmployees();
     updateSyncStatus();
   } catch(e) { console.error(e); }
+}, (err) => {
+    // 서버 규칙이 잠겨 있는데 이 기기가 로그인되어 있지 않은 경우
+    console.warn("서버 읽기 거부:", err?.code || err);
+    syncDenied = true; updateSyncStatus(); showLogin();
+  });
+  unsubNotice = onValue(ref(db, `tamnaData/${LS_KEYS.DAILY_NOTICE}/${todayKey()}`), (snap) => {
+    const entry = snap.val();
+    todayNoticeCache = (entry && entry.text) ? { text: entry.text, duration: entry.duration || 5 } : { text: "", duration: 5 };
+    if (!todayNoticeFirstLoad) { todayNoticeFirstLoad = true; todayNoticeReadyResolve(); }
+  }, () => {});
+}
+
+// ─── 기기 로그인 (매장 계정) ──────────────────────────────────────────────────
+let authUser = null;
+function showLogin() {
+  if (authUser && !syncDenied) return;
+  document.getElementById("loginError").textContent = authUser ? "이 계정은 매장 데이터에 접근할 권한이 없습니다." : "";
+  document.getElementById("loginOverlay").classList.add("show");
+}
+function hideLogin() { document.getElementById("loginOverlay").classList.remove("show"); }
+function renderDeviceLogin() {
+  const el = document.getElementById("deviceLoginState"); if (!el) return;
+  el.innerHTML = authUser
+    ? `이 기기는 <b>${escapeHtml(authUser.email || "")}</b> 계정으로 로그인되어 있습니다.<br/>UID: <span style="-webkit-user-select:all;user-select:all;font-variant-numeric:tabular-nums;">${escapeHtml(authUser.uid)}</span>`
+    : "이 기기는 로그인되어 있지 않습니다.";
+  document.getElementById("btnDeviceLogin").hidden = !!authUser;
+  document.getElementById("btnDeviceLogout").hidden = !authUser;
+}
+onAuthStateChanged(auth, (user) => {
+  authUser = user;
+  if (user) hideLogin();
+  attachSync();
+  renderDeviceLogin();
 });
 
 // 서버 연결 상태 표시
 let fbConnected = true;
 function updateSyncStatus() {
   const s = document.getElementById('syncStatus'); if (!s) return;
-  if (!fbConnected) { s.textContent = "오프라인"; s.className = "off"; }
+  if (syncDenied) { s.textContent = "로그인 필요"; s.className = "off"; }
+  else if (!fbConnected) { s.textContent = "오프라인"; s.className = "off"; }
   else if (fbFirstLoad) { s.textContent = "동기화됨"; s.className = "ok"; }
   else { s.textContent = "연결 중"; s.className = ""; }
 }
 onValue(ref(db, '.info/connected'), (snap) => { fbConnected = snap.val() !== false; updateSyncStatus(); });
 
 // ─── 오늘 공지 전담 실시간 리스너 ─────────────────────────────────────────────
-let todayNoticeCache = { text: "", duration: 5 };
-let todayNoticeReadyResolve;
-const todayNoticeReady = new Promise(r => { todayNoticeReadyResolve = r; });
-let todayNoticeFirstLoad = false;
-onValue(ref(db, `tamnaData/${LS_KEYS.DAILY_NOTICE}/${todayKey()}`), (snap) => {
-  const entry = snap.val();
-  todayNoticeCache = (entry && entry.text) ? { text: entry.text, duration: entry.duration || 5 } : { text: "", duration: 5 };
-  if (!todayNoticeFirstLoad) { todayNoticeFirstLoad = true; todayNoticeReadyResolve(); }
-});
-
 window.saveJSON = async function(key, val) {
   // 서버 데이터를 한 번도 못 받은 상태에서 저장하면 빈 데이터로 서버를 덮어쓰게 되므로 차단
   if (!fbFirstLoad) { console.warn("서버 동기화 전 저장 차단:", key); return; }
@@ -1033,7 +1095,7 @@ function showSection(id) {
   document.getElementById(id)?.classList.add("active");
   document.querySelectorAll(".navTab").forEach(t => t.classList.toggle("active", t.dataset.sec === id));
   window.scrollTo(0, 0);
-  if (id === "sec-set") fillSettings();
+  if (id === "sec-set") { fillSettings(); renderDeviceLogin(); }
   if (id === "sec-att") renderAttendancePanel();
   if (id === "sec-emp") renderEmployees();
   if (id === "sec-log") { renderLogFilterOptions(); renderLogAll(); }
@@ -2240,6 +2302,37 @@ bindClick("goEmp", () => { adminMenuOverlay.classList.remove("show"); showSectio
 bindClick("goLog", () => { adminMenuOverlay.classList.remove("show"); showSection("sec-log"); });
 bindClick("btnBackFromEmp", () => showSection("sec-att"));
 bindClick("btnBackFromLog", () => showSection("sec-att"));
+
+// 기기 로그인
+const LOGIN_ERRORS = {
+  "auth/invalid-credential": "이메일 또는 비밀번호가 맞지 않습니다.",
+  "auth/wrong-password": "이메일 또는 비밀번호가 맞지 않습니다.",
+  "auth/user-not-found": "이메일 또는 비밀번호가 맞지 않습니다.",
+  "auth/invalid-email": "이메일 형식을 확인하세요.",
+  "auth/too-many-requests": "시도가 너무 많습니다. 잠시 후 다시 시도하세요.",
+  "auth/network-request-failed": "인터넷 연결을 확인하세요.",
+  "auth/operation-not-allowed": "Firebase 콘솔에서 이메일/비밀번호 로그인을 먼저 켜야 합니다.",
+  "auth/configuration-not-found": "Firebase 콘솔에서 이메일/비밀번호 로그인을 먼저 켜야 합니다.",
+};
+async function submitLogin() {
+  const email = document.getElementById("loginEmail").value.trim(), pw = document.getElementById("loginPassword").value;
+  const err = document.getElementById("loginError");
+  if (!email || !pw) { err.textContent = "이메일과 비밀번호를 입력하세요."; return; }
+  err.textContent = "";
+  try {
+    await signInWithEmailAndPassword(auth, email, pw);
+    document.getElementById("loginPassword").value = "";
+    toast("이 기기를 로그인했습니다");
+  } catch (e) { err.textContent = LOGIN_ERRORS[e.code] || `로그인하지 못했습니다. (${e.code || e.message})`; }
+}
+bindClick("loginSubmit", submitLogin);
+document.getElementById("loginPassword").addEventListener("keydown", (e) => { if (e.key === "Enter") submitLogin(); });
+bindClick("loginCancel", hideLogin);
+bindClick("btnDeviceLogin", () => { document.getElementById("loginError").textContent = ""; document.getElementById("loginOverlay").classList.add("show"); });
+bindClick("btnDeviceLogout", async () => {
+  if (!confirm("이 기기를 로그아웃하시겠습니까?\n서버 규칙이 잠겨 있으면 다시 로그인할 때까지 출퇴근을 기록할 수 없습니다.")) return;
+  await signOut(auth); toast("로그아웃했습니다");
+});
 
 // 급여 설정
 bindClick("btnSavePaySettings", async () => {
