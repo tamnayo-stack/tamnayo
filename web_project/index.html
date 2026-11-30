@@ -235,7 +235,9 @@
           </div>
           <div class="split" style="margin-top:10px;">
             <div><label style="color:var(--warn)">주말 시급 (토,일)</label><input id="empWageWeekend" type="number" placeholder="선택 (비워두면 평일동일)" inputmode="numeric" /></div>
-            <div></div>
+            <div><label>수습 종료일 (선택)</label><input id="empProbationEnd" type="date" /></div>
+          </div>
+          <div class="note" style="margin-top:4px;">* 수습 종료일까지는 최저시급, 다음 날부터 위 시급으로 계산됩니다.
           </div>
           <div class="split" style="margin-top:10px;">
             <div><label>근무 시작 시간</label><input id="empWorkStart" type="time" value="17:00" /></div>
@@ -338,6 +340,17 @@
       <input id="tgSystemLogEnabled" type="checkbox" style="width:18px;height:18px;" />
       <span class="muted" style="font-size:12px;">시스템 로그 텔레그램 전송</span>
     </label>
+    <div class="hr"></div>
+    <div class="muted" style="font-size:13px;font-weight:900;">급여 설정</div>
+    <div class="split" style="margin-top:8px;">
+      <div><label id="payMinWageLabelA">올해 최저시급</label><input id="payMinWageA" type="number" inputmode="numeric" /></div>
+      <div><label id="payMinWageLabelB">내년 최저시급</label><input id="payMinWageB" type="number" inputmode="numeric" /></div>
+    </div>
+    <div class="row" style="margin-top:8px;">
+      <div style="flex:1;"><label>정시 인정 허용 범위 (분)</label><input id="payGraceMin" type="number" inputmode="numeric" min="0" /></div>
+      <button class="btn small primary" id="btnSavePaySettings" style="align-self:flex-end;">저장</button>
+    </div>
+    <div class="note" style="margin-top:4px;">* 최저시급은 수습기간 급여에 쓰입니다.<br/>* 예정 종료시간보다 이 범위 안에서 일찍 퇴근하면 종료시간까지 인정, 그보다 일찍 퇴근하면 실제 퇴근시각까지만 계산합니다. (출근도 같은 방식)</div>
     <div class="hr"></div>
     <div class="muted" style="font-size:13px;font-weight:900;">마감 체크리스트 편집</div>
     <div class="row" style="margin-top:8px;">
@@ -485,8 +498,9 @@
     </div>
     <div class="split" style="margin-top:10px;">
       <div><label style="color:var(--warn)">주말 시급</label><input id="empEditWageWeekend" type="number" /></div>
-      <div></div>
+      <div><label>수습 종료일 (비우면 수습 없음)</label><input id="empEditProbationEnd" type="date" /></div>
     </div>
+    <div class="note" style="margin-top:4px;">* 수습 종료일까지는 최저시급, 다음 날부터 정상 시급으로 계산됩니다.</div>
     <label>메모</label><input id="empEditMemo" maxlength="30" />
     <div class="split" style="margin-top:10px;">
       <div><label>근무 시작</label><input id="empEditWorkStart" type="time" /></div>
@@ -686,6 +700,8 @@ onValue(ref(db, `tamnaData/${LS_KEYS.DAILY_NOTICE}/${todayKey()}`), (snap) => {
 });
 
 window.saveJSON = async function(key, val) {
+  // 서버 데이터를 한 번도 못 받은 상태에서 저장하면 빈 데이터로 서버를 덮어쓰게 되므로 차단
+  if (!fbFirstLoad) { console.warn("서버 동기화 전 저장 차단:", key); return; }
   SERVER_CACHE[key] = val;
   await update(ref(db, 'tamnaData'), { [key]: val });
 };
@@ -790,6 +806,7 @@ function addOutNote({code, name, text}) {
 
 // ─── 액션 로그 ───────────────────────────────────────────────────────────────
 window.recordAction = function(action, detail) {
+  if (!fbFirstLoad) return; // 동기화 전에는 기록하지 않음 (기존 로그 덮어쓰기 방지)
   const now = Date.now();
   const logs = loadJSON('ACTION_LOGS', []);
   logs.push({ts:now, time:fmtTS(now), action, detail});
@@ -832,7 +849,18 @@ function updateAdminStateText() {
   el.textContent = !hasPin() ? "관리자 PIN 미설정" : (adminUnlocked ? "관리자 잠금 해제됨" : "관리자 PIN 잠금");
 }
 
+// 서버 첫 동기화가 끝날 때까지 대기 (최대 8초)
+async function waitServerReady() {
+  if (fbFirstLoad) return true;
+  toast("서버 연결 중... 잠시만 기다려주세요");
+  const ok = await Promise.race([fbReady.then(() => true), new Promise(r => setTimeout(() => r(false), 8000))]);
+  if (!ok) toast("서버 연결이 안 됩니다. 인터넷 확인 후 다시 시도하세요", "danger");
+  return ok;
+}
+
 async function ensureAdmin(reason="관리자 기능") {
+  // 동기화 전에 누르면 PIN이 없는 것으로 보여 "새 PIN 등록"이 뜨고 기존 PIN을 덮어쓰던 문제 방지
+  if (!await waitServerReady()) return false;
   const savedPin = String(loadJSON(ADMIN_PIN_KEY,"") || "").trim();
   if (!savedPin) {
     const created = prompt("관리자 PIN이 없습니다. 사용할 PIN을 등록하세요 (4자리 이상)");
@@ -871,23 +899,64 @@ function showSection(id) {
 }
 
 // ─── 근태 계산 ────────────────────────────────────────────────────────────────
+// ─ 급여 설정 (관리자 메뉴에서 변경) ─
+const PAY_SETTINGS_KEY = "PAY_SETTINGS_V1";
+const MIN_WAGE_DEFAULT = { "2025": 10030, "2026": 10320, "2027": 10700 };
+const GRACE_MIN_DEFAULT = 60;
+function getPaySettings() { const v = loadJSON(PAY_SETTINGS_KEY, null); return (v && typeof v === "object") ? v : {}; }
+// 정시 인정 허용 범위(분): 예정 시간과 이 범위 안에서 차이 날 때만 예정 시간으로 인정
+function getGraceMs() {
+  const v = Number(getPaySettings().graceMin);
+  return (Number.isFinite(v) && v >= 0 ? v : GRACE_MIN_DEFAULT) * 60000;
+}
+// 해당 날짜에 적용되는 최저시급 (연도별, 설정값 우선)
+function getMinWage(dateStr) {
+  const y = String(dateStr).slice(0,4);
+  const custom = Number((getPaySettings().minWage || {})[y]);
+  if (custom > 0) return custom;
+  if (MIN_WAGE_DEFAULT[y]) return MIN_WAGE_DEFAULT[y];
+  const years = Object.keys(MIN_WAGE_DEFAULT).sort();
+  return y < years[0] ? MIN_WAGE_DEFAULT[years[0]] : MIN_WAGE_DEFAULT[years[years.length-1]];
+}
+// 수습 여부: 수습 종료일(포함)까지는 수습
+function isProbation(emp, dateStr) { return !!(emp && emp.probationEnd && String(dateStr) <= String(emp.probationEnd)); }
+
+// 이 근무와 실제로 겹치는 예정 근무시간대를 찾는다. 겹치지 않으면 null (예정 외 근무 → 실제 시간만 인정)
+function getSchedWindow(emp, inTs, outTs) {
+  if (!emp || !emp.workEnd) return null;
+  const d = new Date(inTs);
+  const [eh,em] = emp.workEnd.split(':').map(Number);
+  if (!emp.workStart) {
+    let end = new Date(d.getFullYear(),d.getMonth(),d.getDate(),eh,em,0,0).getTime();
+    if (end < inTs) end += 86400000;
+    return {start:null, end};
+  }
+  const [sh,sm] = emp.workStart.split(':').map(Number);
+  const o = (outTs == null) ? inTs : outTs;
+  let best = null, bestOv = 0;
+  for (const off of [0,-1]) { // 당일 스케줄, 전날 시작해 자정을 넘기는 스케줄
+    const start = new Date(d.getFullYear(),d.getMonth(),d.getDate()+off,sh,sm,0,0).getTime();
+    let end = new Date(d.getFullYear(),d.getMonth(),d.getDate()+off,eh,em,0,0).getTime();
+    if (end <= start) end += 86400000;
+    const ov = Math.min(o,end) - Math.max(inTs,start);
+    if (ov > bestOv) { bestOv = ov; best = {start,end}; }
+  }
+  return best;
+}
+
 function getAdjustedStartTime(emp, inTs, outTs) {
   if (!emp || !emp.workStart) return inTs;
-  const d = new Date(inTs);
-  const [h,m] = emp.workStart.split(':').map(Number);
-  const sched = new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,m,0,0).getTime();
-  // 근무 전체가 예정 시작시간 이전에 끝난 경우(오프닝 땜빵 등 평소 스케줄과 다른 근무)는 밀지 않고 실제 출근시각 사용
-  if (outTs != null && outTs <= sched) return inTs;
-  return Math.max(inTs, sched);
+  const w = getSchedWindow(emp, inTs, outTs);
+  if (!w) return inTs;                              // 예정 시간과 안 겹치는 근무(땜빵 등): 실제 출근시각
+  if (inTs >= w.start) return inTs;                 // 지각: 실제 출근시각
+  if (w.start - inTs > getGraceMs()) return inTs;   // 허용 범위보다 훨씬 일찍 나온 경우(연속 근무·땜빵): 실제 출근시각
+  return w.start;                                   // 조금 일찍 찍은 경우: 예정 시작시간부터
 }
 
 function getScheduledEndTime(emp, inTs, outTs) {
   if (!emp || !emp.workEnd) return outTs;
-  const d = new Date(inTs || outTs);
-  const [h,m] = emp.workEnd.split(':').map(Number);
-  let end = new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,m,0,0).getTime();
-  if (inTs && end < inTs) end += 86400000;
-  return end;
+  const w = getSchedWindow(emp, inTs, outTs);
+  return w ? w.end : outTs;
 }
 
 // 비고에 "땜빵" 표시가 있으면 정시 인정 없이 실제 퇴근시각까지만 근무로 인정
@@ -896,28 +965,38 @@ function stripHandoffTag(note) { return String(note||"").replace(/^\[땜빵\]\s*
 
 function getAdjustedWorkTime(emp, inTs, outTs, note="") {
   if (!emp || !emp.workEnd) return outTs;
-  const sched = getScheduledEndTime(emp, inTs, outTs);
-  if (outTs <= sched) return isHandoffNote(note) ? outTs : sched;
+  const w = getSchedWindow(emp, inTs, outTs);
+  if (!w) return outTs;                             // 예정 시간과 안 겹치는 근무: 실제 퇴근시각
+  const sched = w.end;
+  if (outTs <= sched) {
+    if (isHandoffNote(note)) return outTs;
+    if (sched - outTs > getGraceMs()) return outTs; // 허용 범위보다 일찍 퇴근(잠깐 땜빵·조퇴): 실제 퇴근시각
+    return sched;                                   // 마감 직전 퇴근: 예정 종료시간까지 인정
+  }
   const diff = outTs - sched;
   const blocks = Math.ceil(diff / C.OVERTIME_UNIT_MS);
   return sched + (blocks * C.OVERTIME_UNIT_MS);
 }
 
-function resolveWage(emp, dateStr) {
-  const day = new Date(dateStr).getDay();
+function dayOfWeek(dateStr) { const [y,m,d] = String(dateStr).split("-").map(Number); return new Date(y,m-1,d).getDay(); }
+
+// 주휴수당 산정용 통상시급: 공휴일 가산(1.5배)을 제외한 시급. 수습기간에는 최저시급.
+function resolveBaseWage(emp, dateStr) {
+  if (!emp) return 0;
+  if (isProbation(emp, dateStr)) return getMinWage(dateStr);
+  const day = dayOfWeek(dateStr);
   const isWeekend = day === 0 || day === 6;
-  const isHol = isHoliday(dateStr);
-  if (isHol && !isWeekend) return (emp ? emp.wage : 0) * 1.5;
-  if (isWeekend && emp && emp.wageWeekend) return emp.wageWeekend;
-  return emp ? emp.wage : 0;
+  if (isWeekend && emp.wageWeekend) return emp.wageWeekend;
+  return emp.wage || 0;
 }
 
-// 주휴수당 산정용 통상시급: 공휴일 가산(1.5배)을 제외한 시급
-function resolveBaseWage(emp, dateStr) {
-  const day = new Date(dateStr).getDay();
+function resolveWage(emp, dateStr) {
+  if (!emp) return 0;
+  const day = dayOfWeek(dateStr);
   const isWeekend = day === 0 || day === 6;
-  if (isWeekend && emp && emp.wageWeekend) return emp.wageWeekend;
-  return emp ? emp.wage : 0;
+  const base = resolveBaseWage(emp, dateStr);
+  if (isHoliday(dateStr) && !isWeekend) return base * 1.5;
+  return base;
 }
 
 function roundPay(v) { return Math.round((Number(v)||0) / 10) * 10; }
@@ -934,6 +1013,28 @@ function getShiftPairs(filterCode="") {
     }
   });
   return pairs;
+}
+
+// 급여에 반영되지 않거나 과다 반영될 수 있는 기록 찾기
+const LONG_SHIFT_MS = 14 * 3600000;
+function getPayWarnings(prefix, filterCode="") {
+  const logs = getLogs().filter(l => !filterCode || l.code===filterCode).sort((a,b)=>a.ts-b.ts);
+  const openIn = {}; const out = [];
+  const nm = (l) => (findEmpByCode(l.code)?.name || l.name || l.code);
+  const push = (l, msg) => { if (dateKey(l.ts).startsWith(prefix)) out.push(`${dateKey(l.ts).slice(5)} ${nm(l)}: ${msg}`); };
+  logs.forEach(l => {
+    if (l.type === "IN") {
+      if (openIn[l.code]) push(openIn[l.code], "퇴근 기록 없음 (급여 미반영)");
+      openIn[l.code] = l; return;
+    }
+    if (l.type === "OUT") {
+      if (!openIn[l.code]) { push(l, "출근 기록 없는 퇴근 (급여 미반영)"); return; }
+      const i = openIn[l.code]; delete openIn[l.code];
+      if (l.ts - i.ts > LONG_SHIFT_MS) push(i, `${Math.round((l.ts-i.ts)/360000)/10}시간 연속 근무 (퇴근 누락 의심)`);
+    }
+  });
+  Object.values(openIn).forEach(l => { if (Date.now() - l.ts > LONG_SHIFT_MS) push(l, "퇴근 기록 없음 (급여 미반영)"); });
+  return out;
 }
 
 // ─── 출퇴근 ──────────────────────────────────────────────────────────────────
@@ -1184,9 +1285,9 @@ bindClick("btnTestCloseModal", async () => {
 
 // ─── 알바생 관리 ─────────────────────────────────────────────────────────────
 function nextAvailableCode() { const s=new Set(getEmployees().map(e=>Number(e.code))); for(let i=1;i<=9999;i++) if(!s.has(i)) return pad4(i); return pad4(1); }
-function addEmployee(name,memo,ws,we,st,wage,wageW) {
+function addEmployee(name,memo,ws,we,st,wage,wageW,probEnd) {
   const emps = getEmployees(), code = nextAvailableCode();
-  emps.push({code,name,memo,workStart:ws,workEnd:we,shiftType:st,wage:Number(wage)||0,wageWeekend:Number(wageW)||0,createdAt:nowTS()});
+  emps.push({code,name,memo,workStart:ws,workEnd:we,shiftType:st,wage:Number(wage)||0,wageWeekend:Number(wageW)||0,probationEnd:probEnd||"",createdAt:nowTS()});
   setEmployees(emps);
 }
 function updateEmployee(code, patch) {
@@ -1198,14 +1299,14 @@ function renderEmployees() {
   const q = document.getElementById("empSearch").value.toLowerCase();
   const emps = getEmployees().filter(e => e.code.includes(q) || e.name.toLowerCase().includes(q));
   document.getElementById("empTable").innerHTML = emps.length
-    ? emps.map(e => `<tr style="${e.resigned?'opacity:.5;':''}"><td><span class="tag open">${e.code}</span>${e.resigned?'<span class="tag out" style="margin-left:4px;">퇴사</span>':''}</td><td>${escapeHtml(e.name)}</td><td class="muted">${e.shiftType==="CLOSE"?"마감":"미들"}</td><td class="muted">${(e.wage||0).toLocaleString()} / ${e.wageWeekend?e.wageWeekend.toLocaleString():'-'}</td><td class="muted">${e.workStart}~${e.workEnd}</td><td style="text-align:right;"><button class="btn small" onclick="window.editEmp('${e.code}')">수정</button> <button class="btn small warn" onclick="window.toggleResign('${e.code}')">${e.resigned?'복귀':'퇴사'}</button> <button class="btn small bad" onclick="window.delEmp('${e.code}')">삭제</button></td></tr>`).join("")
+    ? emps.map(e => `<tr style="${e.resigned?'opacity:.5;':''}"><td><span class="tag open">${e.code}</span>${e.resigned?'<span class="tag out" style="margin-left:4px;">퇴사</span>':''}</td><td>${escapeHtml(e.name)}</td><td class="muted">${e.shiftType==="CLOSE"?"마감":"미들"}</td><td class="muted">${(e.wage||0).toLocaleString()} / ${e.wageWeekend?e.wageWeekend.toLocaleString():'-'}${isProbation(e,todayKey())?`<br><span class="tag adj" style="font-size:10px;">수습 ~${e.probationEnd.slice(5)} (${getMinWage(todayKey()).toLocaleString()}원)</span>`:''}${(!e.resigned && (e.wage||0) < getMinWage(todayKey()))?`<br><span class="tag out" style="font-size:10px;">최저시급 미달</span>`:''}</td><td class="muted">${e.workStart}~${e.workEnd}</td><td style="text-align:right;"><button class="btn small" onclick="window.editEmp('${e.code}')">수정</button> <button class="btn small warn" onclick="window.toggleResign('${e.code}')">${e.resigned?'복귀':'퇴사'}</button> <button class="btn small bad" onclick="window.delEmp('${e.code}')">삭제</button></td></tr>`).join("")
     : `<tr><td colspan="6" class="muted">없음</td></tr>`;
 }
 bindClick("btnAddEmp", async () => {
   const nm = document.getElementById("empName").value.trim();
   if (!nm) return toast("이름 입력");
-  addEmployee(nm, document.getElementById("empMemo").value, document.getElementById("empWorkStart").value, document.getElementById("empWorkEnd").value, document.getElementById("empShiftType").value, document.getElementById("empWage").value, document.getElementById("empWageWeekend").value);
-  document.getElementById("empName").value = "";
+  addEmployee(nm, document.getElementById("empMemo").value, document.getElementById("empWorkStart").value, document.getElementById("empWorkEnd").value, document.getElementById("empShiftType").value, document.getElementById("empWage").value, document.getElementById("empWageWeekend").value, document.getElementById("empProbationEnd").value);
+  document.getElementById("empName").value = ""; document.getElementById("empProbationEnd").value = "";
   toast("등록 완료"); renderEmployees(); renderQuickButtons();
 });
 bindClick("btnRefreshEmp", renderEmployees);
@@ -1233,6 +1334,7 @@ window.editEmp = async (c) => {
   document.getElementById("empEditShiftType").value   = e.shiftType || "MID";
   document.getElementById("empEditWage").value        = e.wage || "";
   document.getElementById("empEditWageWeekend").value = e.wageWeekend || "";
+  document.getElementById("empEditProbationEnd").value = e.probationEnd || "";
   document.getElementById("empEditMemo").value        = e.memo || "";
   document.getElementById("empEditWorkStart").value   = e.workStart || "17:00";
   document.getElementById("empEditWorkEnd").value     = e.workEnd   || "23:30";
@@ -1242,7 +1344,7 @@ bindClick("empEditSave", () => {
   const c = document.getElementById("empEditCode").value;
   const n = document.getElementById("empEditName").value.trim();
   if (!n) return toast("이름 입력");
-  updateEmployee(c, {name:n, shiftType:document.getElementById("empEditShiftType").value, wage:Number(document.getElementById("empEditWage").value)||0, wageWeekend:Number(document.getElementById("empEditWageWeekend").value)||0, memo:document.getElementById("empEditMemo").value, workStart:document.getElementById("empEditWorkStart").value, workEnd:document.getElementById("empEditWorkEnd").value});
+  updateEmployee(c, {name:n, shiftType:document.getElementById("empEditShiftType").value, wage:Number(document.getElementById("empEditWage").value)||0, wageWeekend:Number(document.getElementById("empEditWageWeekend").value)||0, probationEnd:document.getElementById("empEditProbationEnd").value||"", memo:document.getElementById("empEditMemo").value, workStart:document.getElementById("empEditWorkStart").value, workEnd:document.getElementById("empEditWorkEnd").value});
   document.getElementById("empEditOverlay").classList.remove("show");
   toast("수정 완료"); renderEmployees(); renderQuickButtons(); renderLogAll();
 });
@@ -1597,6 +1699,8 @@ function updateMonthlyWageEstimate() {
     html += `<div class="juhyu-row" style="background:rgba(243,156,18,.1);border-color:var(--warn);"><span style="font-weight:900;">합계</span><strong style="color:var(--warn);font-size:16px;">+${totalJuhyu.toLocaleString()}원</strong></div>`;
   } else { html += `<div class="juhyu-row none">발생 없음</div>`; }
   html += `</div></div><div class="summary-item" style="border:none;padding-top:8px;"><div class="summary-title">세전 예상 급여 (기본+주휴)</div><div class="summary-value" style="color:var(--accent);font-size:24px;">${(totalBase+totalJuhyu).toLocaleString()}원</div></div>`;
+  const warns = getPayWarnings(prefix, tEmp);
+  if (warns.length) html += `<div class="summary-item" style="border:none;"><div class="summary-title" style="color:var(--bad);">⚠ 확인 필요 ${warns.length}건</div><div style="font-size:12px;line-height:1.6;color:var(--bad);font-weight:700;">${warns.map(escapeHtml).join("<br/>")}</div></div>`;
   el.innerHTML = html;
 }
 
@@ -1621,7 +1725,7 @@ function renderLogAll() {
     if (l.type==="IN" && emp && emp.workStart) {
       const d=new Date(l.ts), [h,m]=emp.workStart.split(':').map(Number);
       const sched=new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,m,0,0).getTime();
-      if (l.ts > sched + 1000) tDisp += `<br><span class="tag out" style="font-size:10px;">지각</span>`;
+      if (l.ts > sched + 1000 && l.ts < getScheduledEndTime(emp, sched, sched + 1)) tDisp += `<br><span class="tag out" style="font-size:10px;">지각</span>`;
     }
     if (l.type==="OUT" && emp) {
       const p = pairMap.get(`${l.code}|${l.ts}`);
@@ -1634,6 +1738,9 @@ function renderLogAll() {
         tDisp += `<br><span class="tag in" style="font-size:10px;">${lbl}(인정:${adjStr})</span>`;
       } else if (isHandoffNote(note)) {
         tDisp += `<br><span class="tag adj" style="font-size:10px;">땜빵(실근무만 인정)</span>`;
+      } else if (p && emp.workEnd) {
+        const w = getSchedWindow(emp, inTs, l.ts);
+        if (!w || l.ts < w.end) tDisp += `<br><span class="tag adj" style="font-size:10px;">${w ? "조퇴" : "예정 외 근무"}(실근무만 인정)</span>`;
       }
     }
     const noteTag = l.note ? (l.note.includes("[마감체크]") ? `<span class="tag good">마감✅</span>` : escapeHtml(l.note.length>10?l.note.slice(0,10)+"...":l.note)) : "";
@@ -1800,6 +1907,12 @@ function openAdminMenu() {
   document.getElementById("adminTgToken").value   = loadJSON(TG_TOKEN_KEY, "")   || "";
   const tgEl=document.getElementById("tgSystemLogEnabled");
   if(tgEl) tgEl.checked = loadJSON(TG_SYS_LOG_KEY, false);
+  const yA = new Date().getFullYear(), yB = yA + 1;
+  document.getElementById("payMinWageLabelA").textContent = `${yA}년 최저시급`;
+  document.getElementById("payMinWageLabelB").textContent = `${yB}년 최저시급`;
+  document.getElementById("payMinWageA").value = getMinWage(`${yA}-01-01`);
+  document.getElementById("payMinWageB").value = getMinWage(`${yB}-01-01`);
+  document.getElementById("payGraceMin").value = Math.round(getGraceMs()/60000);
   renderTemplates();
   renderPrevNotices();
   updateAdminStateText();
@@ -1815,6 +1928,20 @@ bindClick("goEmp", () => { adminMenuOverlay.classList.remove("show"); showSectio
 bindClick("goLog", () => { adminMenuOverlay.classList.remove("show"); showSection("sec-log"); });
 bindClick("btnBackFromEmp", () => showSection("sec-att"));
 bindClick("btnBackFromLog", () => showSection("sec-att"));
+
+// 급여 설정
+bindClick("btnSavePaySettings", async () => {
+  if (!await ensureAdmin("급여 설정")) return;
+  const yA = new Date().getFullYear(), yB = yA + 1;
+  const a = Number(document.getElementById("payMinWageA").value), b = Number(document.getElementById("payMinWageB").value);
+  const g = Number(document.getElementById("payGraceMin").value);
+  if (!(a > 0) || !(b > 0)) return toast("최저시급을 입력하세요", "danger");
+  if (!(g >= 0)) return toast("허용 범위(분)를 확인하세요", "danger");
+  const cur = getPaySettings();
+  await saveJSON(PAY_SETTINGS_KEY, {...cur, graceMin: g, minWage: {...(cur.minWage||{}), [yA]: a, [yB]: b}});
+  recordAction("급여 설정 변경", `${yA}:${a} / ${yB}:${b} / 허용 ${g}분`);
+  toast("급여 설정 저장됨"); renderEmployees(); renderLogAll();
+});
 
 // TG 설정
 bindClick("btnSaveTgToken", () => {
