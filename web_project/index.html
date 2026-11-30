@@ -2308,7 +2308,7 @@ async function savePayImage() {
 bindClick("btnSavePayImage", savePayImage);
 
 // ─── 매뉴얼 · 재료준비 기준 ──────────────────────────────────────────────────
-const PREP_KEY = "PREP_STANDARDS_V2";
+const PREP_KEY = "PREP_STANDARDS_V3";
 const PREP_COLORS = {black:["검정","#3a3a3a"], green:["초록","#4f9a4f"], yellow:["노랑","#f2cf4a"], pink:["분홍","#eaa7a7"], red:["빨강","#c9372f"], orange:["주황","#d2583c"], brown:["갈색","#8a6a5a"], gray:["회색","#9aa3ad"]};
 const PREP_UNITS = ["캔","바트","긴바트","팩","통","개"];
 const DEFAULT_PREP = [
@@ -2318,11 +2318,10 @@ const DEFAULT_PREP = [
   {name:"옥수수",     color:"yellow", startQty:1, startUnit:"바트", conv:"1캔 = 2바트", fill:"3바트", note:""},
   {name:"스모크햄",   color:"pink",   startQty:1, startUnit:"바트", conv:"1팩 = 1바트", fill:"2바트",     note:""},
   {name:"페퍼로니",   color:"red",    startQty:1, startUnit:"바트", conv:"3팩 = 2바트", fill:"3바트",   note:""},
-  {name:"베이컨",     color:"pink",   startQty:1, startUnit:"바트", conv:"",          fill:"2바트",     note:""},
-  {name:"소불고기",   color:"brown",  startQty:1, startUnit:"바트", conv:"",          fill:"2바트",     note:""},
+  {name:"베이컨 · 소불고기", color:"pink", startQty:null, startUnit:"바트", conv:"", fill:"", note:"사장님이 직접 준비합니다. (칼 작업) 냉장고에 1바트씩 남으면 사장님께 알려주세요."},
   {name:"스파게티소스", color:"orange", startQty:0, startUnit:"긴바트", conv:"3팩 = 긴바트 2개", fill:"긴바트 2개", note:"긴바트(1/2)에 담습니다."},
   {name:"피자소스",   color:"red",    startQty:0, startUnit:"바트", conv:"2팩 = 3바트", fill:"3바트",     note:""},
-  {name:"불백 · 소세지 · 핫치킨", color:"brown", startQty:null, startUnit:"바트", conv:"", fill:"", note:"정해진 수량 없음. 양이 적어 보일 때 그때그때 준비합니다."},
+  {name:"불백 · 소세지 · 핫치킨", color:"brown", startQty:null, startUnit:"바트", conv:"", fill:"", note:"정해진 수량 없음. 양이 적어 보일 때 그때그때 준비합니다. 핫치킨은 냉장고에 예비 바트가 없습니다."},
 ];
 function getPrep() { const v = loadJSON(PREP_KEY, null); return Array.isArray(v) && v.length ? v : DEFAULT_PREP; }
 function prepColor(c) { return (PREP_COLORS[c] || PREP_COLORS.gray)[1]; }
