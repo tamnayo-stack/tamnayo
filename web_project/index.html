@@ -450,10 +450,8 @@
         <div class="card" id="m-prep">
           <h2>재료준비 기준</h2>
           <div class="lead" style="margin-bottom:14px;">
-            <p><b>바트 숫자는 토핑대 냉장고(아래) 기준입니다.</b> 남은 양 + 한 번 준비한 양 = 채워 둘 양입니다.</p>
-            <p><b style="color:#c9302c;">빨간 숫자</b>만큼 남으면 바로 준비를 시작합니다. <b style="color:#0f7b4f;">초록 숫자</b>만큼 채워 둡니다.</p>
-            <p>다 떨어질 때까지 기다리지 않습니다. (소스 2개만 다 쓴 뒤에 준비)</p>
-            <p style="margin:0;">남아 있는 재료를 먼저 둘러보고, <b>가장 적게 남은 재료부터</b> 준비합니다.</p>
+            <p>토핑대 위 바트를 다 써서 냉장고(아래) 바트로 바꿀 때, <b>냉장고에 남은 바트 수</b>를 확인합니다.</p>
+            <p style="margin:0;"><b style="color:#c9302c;">빨간 숫자</b>만큼 남았으면 바로 캔을 따서, <b style="color:#0f7b4f;">초록 숫자</b>만큼 채워 둡니다.</p>
           </div>
           <div class="prepGrid" id="prepGrid"></div>
           <h3>캔 재료 준비 순서</h3>
@@ -501,7 +499,7 @@
           <h2>퇴근 전 확인</h2>
           <div class="twoCol">
             <div class="box yellow"><h4>모두</h4><ul>
-              <li>토핑대 냉장고(아래): 재료준비 기준의 빨간 숫자만큼 남은 재료가 없는지</li>
+              <li>토핑대 냉장고(아래): 재료준비 기준의 빨간 숫자 이하로 남은 재료가 없는지</li>
               <li>피클세트 선반: 스몰 / 레귤러·라지</li>
               <li>박스 선반: 스몰 / 레귤러 / 라지 / 스파게티</li></ul>
               <p style="margin:10px 0 0;">둘이 꾸준히 하면 빈 바트 없이 마감할 수 있습니다. 다음 사람이 빈 바트로 시작하면 안 됩니다. 다음 날 비어 있으면 전날 근무자에게 물어봅니다.</p></div>
@@ -659,9 +657,9 @@
         </div>
         <div class="card">
           <h2>재료준비 기준</h2>
-          <div class="note" style="margin-top:0;">매뉴얼 탭의 재료준비 기준 카드에 표시됩니다. 숫자를 비워 두면 "정해진 수량 없음" 카드로 보입니다.</div>
+          <div class="note" style="margin-top:0;">매뉴얼 탭의 재료준비 기준 카드에 표시됩니다. "캔 따기" 칸을 비워 두면 "정해진 수량 없음" 카드로 보입니다. 환산에 "팩"이 들어간 재료는 "팩 뜯기"로 표시됩니다.</div>
           <div class="tableWrap" style="margin-top:10px;max-height:460px;">
-            <table class="prepEditTable"><thead><tr><th>순서</th><th>재료</th><th>색</th><th>준비 시작</th><th>환산</th><th>채워 둘 양</th><th>메모</th><th></th></tr></thead><tbody id="prepEditBody"></tbody></table>
+            <table class="prepEditTable"><thead><tr><th>순서</th><th>재료</th><th>색</th><th>캔 따기</th><th>환산</th><th>채워 둘 양</th><th>메모</th><th></th></tr></thead><tbody id="prepEditBody"></tbody></table>
           </div>
           <div class="row" style="margin-top:10px;">
             <button class="btn" id="btnPrepAdd">재료 추가</button>
@@ -2308,17 +2306,16 @@ async function savePayImage() {
 bindClick("btnSavePayImage", savePayImage);
 
 // ─── 매뉴얼 · 재료준비 기준 ──────────────────────────────────────────────────
-const PREP_KEY = "PREP_STANDARDS_V3";
+const PREP_KEY = "PREP_STANDARDS_V4";
 const PREP_COLORS = {black:["검정","#3a3a3a"], green:["초록","#4f9a4f"], yellow:["노랑","#f2cf4a"], pink:["분홍","#eaa7a7"], red:["빨강","#c9372f"], orange:["주황","#d2583c"], brown:["갈색","#8a6a5a"], gray:["회색","#9aa3ad"]};
 const PREP_UNITS = ["캔","바트","긴바트","팩","통","개"];
 const DEFAULT_PREP = [
-  {name:"블랙올리브", color:"black",  startQty:5, startUnit:"캔",  conv:"1캔 = 2바트", fill:"6바트", note:"준비 시작은 보관 중인 캔 개수입니다."},
+  {name:"블랙올리브", color:"black",  startQty:5, startUnit:"캔",  conv:"1캔 = 2바트", fill:"6바트", note:""},
   {name:"할라피뇨",   color:"green",  startQty:1, startUnit:"바트", conv:"1캔 = 1바트", fill:"2바트",     note:""},
   {name:"파인애플",   color:"yellow", startQty:3, startUnit:"바트", conv:"1캔 = 1바트", fill:"4바트", note:""},
   {name:"옥수수",     color:"yellow", startQty:1, startUnit:"바트", conv:"1캔 = 2바트", fill:"3바트", note:""},
   {name:"스모크햄",   color:"pink",   startQty:1, startUnit:"바트", conv:"1팩 = 1바트", fill:"2바트",     note:""},
   {name:"페퍼로니",   color:"red",    startQty:1, startUnit:"바트", conv:"3팩 = 2바트", fill:"3바트",   note:""},
-  {name:"베이컨 · 소불고기", color:"pink", startQty:null, startUnit:"바트", conv:"", fill:"", note:"사장님이 직접 준비합니다. (칼 작업) 냉장고에 1바트씩 남으면 사장님께 알려주세요."},
   {name:"스파게티소스", color:"orange", startQty:0, startUnit:"긴바트", conv:"3팩 = 긴바트 2개", fill:"긴바트 2개", note:"긴바트(1/2)에 담습니다."},
   {name:"피자소스",   color:"red",    startQty:0, startUnit:"바트", conv:"2팩 = 3바트", fill:"3바트",     note:""},
   {name:"불백 · 소세지 · 핫치킨", color:"brown", startQty:null, startUnit:"바트", conv:"", fill:"", note:"정해진 수량 없음. 양이 적어 보일 때 그때그때 준비합니다. 핫치킨은 냉장고에 예비 바트가 없습니다."},
@@ -2350,7 +2347,7 @@ function renderPrepCards() {
     const fillN = parseFloat(String(it.fill||"").match(/[\d.]+/)?.[0] || "0");
     const fillPlus = /이상/.test(it.fill||"");
     return `<div class="prep">${head}
-      <div class="prepRow"><span class="k">준비<br>시작</span><div><div class="ic">${iconsFor(q, it.startUnit, c)}</div><div class="v start">${escapeHtml(startTxt)}</div></div></div>
+      <div class="prepRow"><span class="k">${/팩/.test(it.conv||"") ? "팩<br>뜯기" : "캔<br>따기"}</span><div><div class="ic">${iconsFor(q, it.startUnit, c)}</div><div class="v start">${escapeHtml(startTxt)}</div></div></div>
       ${it.conv ? `<div class="prepRow"><span class="k">환산</span><div><div class="v conv">${escapeHtml(it.conv)}</div></div></div>` : ""}
       <div class="prepRow"><span class="k">채워<br>둘 양</span><div><div class="ic">${iconsFor(fillN, /긴바트/.test(it.fill||"") ? "긴바트" : "바트", c, fillPlus)}</div><div class="v fill">${escapeHtml(it.fill||"")}</div></div></div>
       ${it.note ? `<div class="note" style="margin-top:4px;">${escapeHtml(it.note)}</div>` : ""}
