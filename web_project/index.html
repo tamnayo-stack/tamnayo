@@ -6,238 +6,282 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="format-detection" content="telephone=no" />
-  <title>탐나는피자 화성남양점</title>
+  <title>탐나는피자 화성남양점 근태관리</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <style>
     :root{
-      --bg:#f4f6f9; --panel:#ffffff; --panel2:#f8f9fa;
-      --text:#2c3e50; --muted:#8395a7; --line:#dcdde1;
-      --accent:#e4262a; --accent-rgb:228,38,42; --brand-yellow:#f2d74e;
-      --good:#27ae60; --bad:#e74c3c; --warn:#f39c12;
-      --shadow:0 8px 20px rgba(0,0,0,0.08); --radius:18px;
+      --bg:#eceff2; --panel:#ffffff; --panel2:#f6f7f9;
+      --text:#17212b; --muted:#5f6b78; --line:#d5dae0; --line2:#e6e9ed;
+      --accent:#1f4e79; --accent-rgb:31,78,121; --brand:#e4262a;
+      --good:#0f7b4f; --bad:#b4342d; --warn:#a8650a;
+      --radius:10px; --ctl:8px;
+      --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
     }
     *{box-sizing:border-box;}
-    body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100dvh;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;padding-bottom:20px;}
+    html{-webkit-text-size-adjust:100%;}
+    body{margin:0;font-family:var(--font);background:var(--bg);color:var(--text);min-height:100dvh;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;font-size:15px;line-height:1.45;-webkit-tap-highlight-color:transparent;padding-bottom:env(safe-area-inset-bottom);}
     input,textarea{-webkit-user-select:text;user-select:text;}
-    header{padding:14px 18px 10px;position:sticky;top:0;background:rgba(255,255,255,.90);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);z-index:100;}
-    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1100px;margin:0 auto;}
-    .brand{display:flex;align-items:center;gap:12px;}
-    .logoWrap{display:flex;flex-direction:column;gap:4px;}
-    .logo{height:34px;width:auto;display:block;object-fit:contain;cursor:pointer;}
-    .right{display:flex;align-items:flex-end;gap:12px;font-variant-numeric:tabular-nums;}
-    .clockBlock{text-align:right;}
-    .clockBlock .time{font-size:16px;font-weight:800;color:var(--text);}
-    .clockBlock .date{font-size:12px;color:var(--muted);margin-top:2px;}
-    main{max-width:1100px;margin:0 auto;padding:14px 18px 30px;display:grid;gap:14px;}
-    .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;}
-    @media(max-width:980px){.grid{grid-template-columns:1fr;}.logo{height:30px;}}
-    .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;}
-    .card h2{margin:0 0 10px;font-size:16px;letter-spacing:.2px;}
+    button,input,select,textarea{font-family:inherit;}
+    [hidden]{display:none!important;}
+
+    /* 상단 바 */
+    header{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);z-index:100;padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));}
+    .topbar{display:flex;align-items:center;gap:14px;max-width:1280px;margin:0 auto;height:60px;}
+    .logo{height:30px;width:auto;display:block;object-fit:contain;cursor:pointer;flex:0 0 auto;}
+    .mainNav{display:none;align-self:stretch;gap:2px;margin-left:10px;}
+    body.admin .mainNav{display:flex;}
+    .navTab{border:none;background:none;padding:0 14px;font-size:15px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;border-top:3px solid transparent;white-space:nowrap;}
+    .navTab.active{color:var(--text);border-bottom-color:var(--brand);}
+    .clockBlock{display:flex;align-items:baseline;gap:10px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+    .clockBlock .date{font-size:13px;color:var(--muted);}
+    .clockBlock .time{font-size:20px;font-weight:700;letter-spacing:.2px;}
+    #syncStatus{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;}
+    #syncStatus::before{content:"";width:8px;height:8px;border-radius:50%;background:#b9c0c8;}
+    #syncStatus.ok::before{background:var(--good);}
+    #syncStatus.off{color:var(--bad);}
+    #syncStatus.off::before{background:var(--bad);}
+    @media(max-width:860px){.clockBlock .date{display:none;}.topbar{gap:10px;}.navTab{padding:0 9px;font-size:14px;}}
+    @media(max-width:640px){body.admin .clockBlock,body.admin #syncStatus{display:none;}}
+
+    main{max-width:1280px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right)) 32px max(16px,env(safe-area-inset-left));display:grid;gap:16px;}
+    .grid{display:grid;grid-template-columns:1fr;gap:16px;}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;}
+    .card .card{padding:0;border:none;}
+    .card h2{margin:0 0 12px;font-size:16px;font-weight:700;}
+    .cardHead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px;}
+    .cardHead h2{margin:0;}
+    .pageHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+    .pageHead h1{margin:0;font-size:20px;font-weight:700;}
+    .subHead{font-size:14px;font-weight:700;margin:0 0 8px;}
     .muted{color:var(--muted);}
     .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
-    .spacer{flex:1 1 auto !important;}
-    label{font-size:13px;color:var(--muted);display:block;margin:4px 0 6px;}
-    input,select{width:100%;background:#fff;border:1px solid #ced6e0;color:var(--text);border-radius:12px;padding:12px 12px;font-size:16px;outline:none;}
-    input::placeholder{color:#b2bec3;}
-    input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.15);}
-    textarea{width:100%;min-height:120px;resize:vertical;background:#fff;border:1px solid #ced6e0;color:var(--text);border-radius:12px;padding:12px;font-size:15px;outline:none;}
-    textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.15);}
-    .btn{border:1px solid var(--line);background:#f1f2f6;color:var(--text);padding:12px 14px;border-radius:14px;font-size:15px;font-weight:800;cursor:pointer;user-select:none;transition:transform .05s ease;}
-    .btn:active{transform:scale(.98);}
-    .btn.primary{border-color:transparent;background:var(--accent);color:#fff;}
-    .btn.good{border-color:transparent;background:var(--good);color:#fff;}
-    .btn.bad{border-color:transparent;background:var(--bad);color:#fff;}
-    .btn.warn{border-color:transparent;background:var(--warn);color:#fff;}
-    .btn.small{padding:8px 10px;border-radius:12px;font-size:13px;font-weight:900;}
-    .split{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .spacer{flex:1 1 auto!important;}
+    label{font-size:13px;font-weight:600;color:var(--muted);display:block;margin:4px 0 6px;}
+    input,select{width:100%;background:#fff;border:1px solid #c3cad2;color:var(--text);border-radius:var(--ctl);padding:11px 12px;font-size:16px;outline:none;min-height:44px;}
+    input[type=checkbox]{min-height:0;accent-color:var(--accent);}
+    input[readonly]{background:var(--panel2);color:var(--muted);}
+    input::placeholder,textarea::placeholder{color:#a3acb6;}
+    input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.18);}
+    textarea{width:100%;min-height:120px;resize:vertical;background:#fff;border:1px solid #c3cad2;color:var(--text);border-radius:var(--ctl);padding:12px;font-size:16px;outline:none;}
+    .btn{border:1px solid #c3cad2;background:#fff;color:var(--text);padding:10px 16px;min-height:44px;border-radius:var(--ctl);font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap;}
+    .btn:active{background:#eef0f3;}
+    .btn:focus-visible,.navTab:focus-visible,.staffTile:focus-visible{outline:3px solid rgba(var(--accent-rgb),.45);outline-offset:2px;}
+    .btn:disabled{opacity:.45;cursor:default;}
+    .btn.primary{border-color:var(--accent);background:var(--accent);color:#fff;}
+    .btn.primary:active{background:#183d5f;}
+    .btn.good{border-color:var(--good);background:var(--good);color:#fff;}
+    .btn.bad{border-color:var(--bad);background:#fff;color:var(--bad);}
+    .btn.warn{border-color:#c3cad2;background:#fff;color:var(--text);}
+    .btn.small{padding:7px 12px;min-height:38px;font-size:14px;}
+    .split{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
     @media(max-width:520px){.split{grid-template-columns:1fr;}}
-    .big-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;}
-    .big-actions .btn{padding:18px 14px;font-size:18px;border-radius:16px;}
-    .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:999px;background:#f8f9fa;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;}
+    .pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;}
     .pill strong{color:var(--text);}
-    table{width:100%;border-collapse:collapse;overflow:hidden;border-radius:14px;border:1px solid var(--line);background:#fff;}
-    th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;font-size:14px;vertical-align:middle;}
-    th{color:var(--muted);font-weight:900;background:#f1f2f6;}
+    .note{margin-top:10px;color:var(--muted);font-size:13px;line-height:1.5;}
+    .hr{height:1px;background:var(--line2);margin:14px 0;}
+    .tableWrap{overflow:auto;border:1px solid var(--line);border-radius:var(--ctl);}
+    table{width:100%;border-collapse:collapse;background:#fff;}
+    th,td{padding:10px 12px;border-bottom:1px solid var(--line2);text-align:left;font-size:14px;vertical-align:middle;font-variant-numeric:tabular-nums;}
+    th{color:var(--muted);font-weight:600;font-size:13px;background:var(--panel2);position:sticky;top:0;white-space:nowrap;}
     tr:last-child td{border-bottom:none;}
-    .tag{display:inline-flex;align-items:center;justify-content:center;padding:4px 8px;border-radius:999px;font-size:12px;font-weight:900;border:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap;}
-    .tag.in{border-color:transparent;color:#fff;background:var(--good);}
-    .tag.out{border-color:transparent;color:#fff;background:var(--bad);}
-    .tag.open{border-color:transparent;color:#fff;background:var(--warn);}
-    .tag.juhyu{border-color:transparent;color:#d35400;background:rgba(230,126,34,0.15);margin-top:2px;width:100%;}
-    .tag.adj{border-color:var(--accent);color:var(--accent);background:rgba(var(--accent-rgb),0.1);margin-left:6px;font-size:11px;}
+    td.nameCell,th.nameCell{white-space:nowrap;word-break:keep-all;font-weight:600;}
+    .tag{display:inline-flex;align-items:center;justify-content:center;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:600;border:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap;background:#fff;color:var(--muted);}
+    .tag.in{border-color:transparent;color:var(--good);background:rgba(15,123,79,.11);}
+    .tag.out{border-color:transparent;color:var(--bad);background:rgba(180,52,45,.10);}
+    .tag.open{border-color:var(--line);color:var(--text);background:var(--panel2);}
+    .tag.good{border-color:transparent;color:var(--good);background:rgba(15,123,79,.11);}
+    .tag.late{border-color:transparent;color:var(--bad);background:rgba(180,52,45,.10);}
+    .tag.juhyu{border-color:transparent;color:var(--warn);background:rgba(168,101,10,.12);}
+    .tag.adj{border-color:transparent;color:var(--accent);background:rgba(var(--accent-rgb),.10);margin-left:6px;}
     .section{display:none;}
     .section.active{display:block;}
-    .note{margin-top:10px;color:var(--muted);font-size:13px;line-height:1.35;}
-    .hr{height:1px;background:var(--line);margin:12px 0;}
-    .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#2f3640;border-radius:14px;padding:14px 18px;box-shadow:var(--shadow);font-size:16px;color:#fff;display:none;z-index:5000;max-width:92vw;}
+
+    /* 출퇴근 화면 (매장 태블릿) */
+    .kiosk{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);gap:16px;align-items:start;}
+    .kioskSide{display:grid;gap:16px;}
+    @media(max-width:900px){.kiosk{grid-template-columns:1fr;}}
+    #quickButtons{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+    .staffTile{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:84px;padding:12px 14px;border:1px solid #c3cad2;border-radius:var(--ctl);background:#fff;color:var(--text);cursor:pointer;text-align:left;border-left-width:5px;}
+    .staffTile .nm{font-size:19px;font-weight:700;line-height:1.2;}
+    .staffTile .st{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;}
+    .staffTile.on{border-left-color:var(--good);}
+    .staffTile.on .st{color:var(--good);font-weight:600;}
+    .staffTile.sel{border-color:var(--accent);background:rgba(var(--accent-rgb),.07);box-shadow:inset 0 0 0 1px var(--accent);}
+    .staffTile:active{background:#eef0f3;}
+    .punchWho{font-size:30px;font-weight:700;line-height:1.2;min-height:36px;}
+    .punchWho.empty{font-size:18px;font-weight:600;color:var(--muted);display:flex;align-items:center;}
+    .punchMeta{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:12px 0 0;font-size:14px;}
+    .punchMeta dt{color:var(--muted);}
+    .punchMeta dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;}
+    .big-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 12px;}
+    .big-actions .btn{min-height:88px;font-size:26px;font-weight:700;border-radius:var(--radius);}
+    .big-actions .btn.bad{background:var(--bad);color:#fff;}
+    .big-actions .btn.good:active{background:#0b6340;}
+    .big-actions .btn.bad:active{background:#952a24;}
+    .big-actions .btn.off{background:#fff;color:#a3acb6;border-color:var(--line);}
+
+    .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#17212b;border-radius:var(--ctl);padding:14px 20px;font-size:16px;font-weight:600;color:#fff;display:none;z-index:5000;max-width:92vw;}
     .toast.show{display:block;}
     .toast.danger{background:var(--bad);}
-    .modalOverlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:1000;padding:18px;backdrop-filter:blur(2px);}
+    .modalOverlay{position:fixed;inset:0;background:rgba(23,33,43,.5);display:none;align-items:center;justify-content:center;z-index:1000;padding:18px;}
     .modalOverlay.show{display:flex;}
-    .modal{width:min(560px,100%);border-radius:18px;border:1px solid var(--line);background:#fff;box-shadow:var(--shadow);padding:14px;max-height:85dvh;overflow-y:auto;padding-bottom:50px;}
-    .modal h3{margin:0 0 6px;font-size:16px;}
-    .modalActions{display:flex;gap:10px;margin-top:12px;justify-content:flex-end;flex-wrap:wrap;}
-    /* 근무자용 모달 (따뜻한 톤) */
-    .modal.friendly{border-radius:22px;}
-    .modal.friendly h3{font-size:19px;position:relative;padding-left:14px;}
-    .modal.friendly h3::before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:5px;border-radius:4px;background:var(--accent);}
-    .modal.friendly .btn.primary{font-size:16px;padding:14px 18px;}
+    .modal{width:min(560px,100%);border-radius:12px;background:#fff;box-shadow:0 16px 48px rgba(23,33,43,.28);padding:22px;max-height:88dvh;overflow-y:auto;}
+    .modal h3{margin:0 0 6px;font-size:18px;font-weight:700;}
+    .modalActions{display:flex;gap:10px;margin-top:18px;justify-content:flex-end;flex-wrap:wrap;}
+    .modal.friendly h3{font-size:20px;}
+    .modal.friendly .btn{min-height:52px;font-size:17px;padding:12px 22px;}
     .noticeModal{padding:0;overflow:hidden;}
-    .notice-banner{background:linear-gradient(135deg,var(--accent),#ff6b5f);color:#fff;font-size:18px;font-weight:900;padding:18px 20px;letter-spacing:.2px;}
-    .notice-body-wrap{padding:16px 20px 22px;}
-    .notice-content{font-size:16px;line-height:1.75;background:#fff8e1;border:1px solid #ffe082;border-radius:14px;padding:16px!important;margin-top:10px;}
-    .menuGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;}
-    @media(max-width:520px){.menuGrid{grid-template-columns:1fr;}}
-    .countWrap{display:flex;align-items:center;gap:14px;margin-top:12px;}
-    .ring{width:62px;height:62px;position:relative;flex:0 0 auto;}
-    .ring svg{width:62px;height:62px;display:block;}
-    .ring .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;}
-    .ring .bg{stroke:#f1f2f6;stroke-width:8;fill:none;}
-    .ring .fg{stroke:var(--accent);stroke-width:8;fill:none;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset 0.15s linear;}
-    td.nameCell,th.nameCell{white-space:nowrap;word-break:keep-all;}
-    #syncStatus{position:fixed;top:5px;right:5px;font-size:10px;color:#fff;background:rgba(0,0,0,0.5);padding:2px 8px;border-radius:10px;z-index:9999;}
-    #quickButtons{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;}
-    #quickButtons .btn{height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:16px;}
-    #quickButtons .btn .muted{font-size:12px;font-weight:normal;}
-    .date-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;background:rgba(var(--accent-rgb),.1);color:var(--accent);border-radius:20px;font-size:13px;font-weight:700;margin:2px;}
-    .date-pill button{background:none;border:none;color:var(--accent);font-weight:900;font-size:12px;cursor:pointer;padding:0;}
-    /* 달력 */
-    .log-dashboard{display:grid;grid-template-columns:2.5fr 1fr;gap:14px;align-items:start;margin-bottom:14px;}
+    .notice-banner{background:var(--text);color:#fff;font-size:17px;font-weight:700;padding:16px 22px;}
+    .notice-body-wrap{padding:16px 22px 22px;}
+    .notice-content{font-size:17px;line-height:1.7;background:var(--panel2);border:1px solid var(--line)!important;border-radius:var(--ctl)!important;padding:16px!important;margin-top:10px;}
+    .countWrap{display:flex;align-items:center;gap:14px;margin-top:14px;}
+    .ring{width:54px;height:54px;position:relative;flex:0 0 auto;}
+    .ring svg{width:54px;height:54px;display:block;}
+    .ring .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums;}
+    .ring .bg{stroke:var(--line2);stroke-width:8;fill:none;}
+    .ring .fg{stroke:var(--accent);stroke-width:8;fill:none;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .15s linear;}
+    .pinInput{text-align:center;font-size:24px;font-weight:700;letter-spacing:6px;}
+    .fieldError{color:var(--bad);font-size:13px;font-weight:600;margin-top:8px;min-height:18px;}
+    .date-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;background:rgba(var(--accent-rgb),.1);color:var(--accent);border-radius:4px;font-size:13px;font-weight:600;margin:2px;}
+    .date-pill button{background:none;border:none;color:var(--accent);font-weight:700;font-size:14px;cursor:pointer;padding:0 2px;}
+
+    /* 근태·급여 */
+    .log-dashboard{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(260px,1fr);gap:16px;align-items:start;margin-bottom:16px;}
     @media(max-width:980px){.log-dashboard{grid-template-columns:1fr;}}
-    .summary-panel{background:var(--panel2);border:2px solid var(--accent);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;position:sticky;top:70px;}
-    .summary-item{display:flex;flex-direction:column;gap:4px;border-bottom:1px dashed var(--line);padding-bottom:8px;}
+    .summary-panel{background:var(--panel2);border:1px solid var(--line);border-radius:var(--ctl);padding:16px;display:flex;flex-direction:column;gap:12px;}
+    .summary-item{display:flex;flex-direction:column;gap:4px;border-bottom:1px solid var(--line2);padding-bottom:10px;}
     .summary-item:last-child{border-bottom:none;padding-bottom:0;}
-    .summary-title{color:var(--muted);font-size:13px;font-weight:800;}
-    .summary-value{color:var(--text);font-size:16px;font-weight:900;}
-    .juhyu-list{font-size:12px;color:var(--text);margin-top:4px;display:flex;flex-direction:column;gap:6px;}
-    .juhyu-row{display:flex;justify-content:space-between;align-items:center;background:#fff;padding:8px;border-radius:8px;border:1px solid var(--line);}
+    .summary-title{color:var(--muted);font-size:13px;font-weight:600;}
+    .summary-value{color:var(--text);font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;}
+    .juhyu-list{font-size:13px;color:var(--text);margin-top:4px;display:flex;flex-direction:column;gap:4px;font-variant-numeric:tabular-nums;}
+    .juhyu-row{display:flex;justify-content:space-between;align-items:center;background:#fff;padding:7px 10px;border-radius:6px;border:1px solid var(--line2);}
     .juhyu-row.none{color:var(--muted);background:transparent;border:none;padding:0;}
-    .calHeader{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
-    .calGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;}
-    .calCellHeader{text-align:center;font-weight:900;color:var(--muted);font-size:13px;padding-bottom:6px;}
-    .calDay{min-height:80px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 8px;display:flex;flex-direction:column;gap:4px;cursor:pointer;}
+    .calHeader{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+    .calGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}
+    .calCellHeader{text-align:center;font-weight:600;color:var(--muted);font-size:13px;padding-bottom:4px;}
+    .calDay{min-height:88px;background:#fff;border:1px solid var(--line2);border-radius:6px;padding:6px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;cursor:pointer;overflow:hidden;}
     .calDay.empty{background:none!important;border:none;cursor:default;}
-    .calDay.today{border-color:var(--accent);background:rgba(var(--accent-rgb),.05)!important;}
-    .calDay.selected{border:2px solid var(--accent)!important;background:rgba(var(--accent-rgb),.15)!important;}
-    .calDay:hover:not(.empty){background:#f8f9fa!important;}
-    .calNum{font-size:14px;font-weight:800;color:var(--muted);}
-    .calData{margin-top:auto;text-align:right;}
-    .calTime{font-size:13px;font-weight:800;color:var(--text);display:block;}
-    .calPay{font-size:11px;color:var(--good);font-weight:700;display:block;margin-top:2px;}
-    .totalWageBox{background:var(--panel2);border:2px solid var(--accent);border-radius:14px;padding:16px;text-align:center;margin-bottom:14px;display:flex;flex-direction:column;align-items:center;gap:4px;}
-    /* 에디터 */
-    .editor-toolbar{display:flex;gap:6px;padding:8px;background:#f1f2f6;border-bottom:1px solid #ced6e0;border-radius:12px 12px 0 0;flex-wrap:wrap;}
-    .editor-btn{padding:8px 12px;font-weight:900;background:#fff;border:1px solid #dcdde1;border-radius:8px;cursor:pointer;font-size:14px;flex:0 0 auto;min-width:40px;min-height:40px;display:flex;align-items:center;justify-content:center;}
-    .editor-btn:active{background:#e2e6ea;transform:scale(0.95);}
-    .editor-content{min-height:250px;max-height:400px;overflow-y:auto;padding:12px;border:1px solid #ced6e0;border-top:none;border-radius:0 0 12px 12px;outline:none;background:#fff;color:#111;-webkit-user-select:text;user-select:text;white-space:pre-wrap;line-height:1.5;font-size:16px;}
-    .color-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px 10px;font-weight:900;background:#fff;border:1px solid #dcdde1;border-radius:8px;cursor:pointer;font-size:15px;min-width:40px;min-height:40px;flex:0 0 auto;}
-    .color-btn:active{background:#e2e6ea;transform:scale(0.95);}
-    .color-btn .c-dot{width:16px;height:4px;border-radius:3px;}
-    .editor-content:focus{box-shadow:inset 0 0 0 2px rgba(var(--accent-rgb),.15);}
+    .calDay.today{border-color:var(--accent);}
+    .calDay.selected{border-color:var(--accent)!important;box-shadow:inset 0 0 0 1px var(--accent);background:rgba(var(--accent-rgb),.07)!important;}
+    .calDay .tag{font-size:11px;padding:1px 5px;max-width:100%;overflow:hidden;}
+    .calNum{font-size:13px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;}
+    .calData{margin-top:auto;text-align:right;align-self:stretch;font-variant-numeric:tabular-nums;}
+    .calTime{font-size:13px;font-weight:600;color:var(--text);display:block;}
+    .calPay{font-size:11px;color:var(--muted);font-weight:600;display:block;}
+    #logTable tr{cursor:pointer;}
+    #logTable tr:active{background:var(--panel2);}
+    #sec-emp table{min-width:860px;}
+    .setGrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start;}
+    .setCol{display:grid;gap:16px;}
+    @media(max-width:900px){.setGrid{grid-template-columns:1fr;}}
+
+    /* 공지 편집기 */
+    .editor-toolbar{display:flex;gap:6px;padding:8px;background:var(--panel2);border-bottom:1px solid #c3cad2;flex-wrap:wrap;}
+    .editor-btn,.color-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 10px;font-weight:700;background:#fff;border:1px solid #c3cad2;border-radius:6px;cursor:pointer;font-size:14px;min-width:42px;min-height:42px;flex:0 0 auto;color:var(--text);}
+    .editor-btn:active,.color-btn:active{background:#eef0f3;}
+    .color-btn .c-dot{width:16px;height:3px;border-radius:2px;}
+    .editor-content{min-height:240px;max-height:420px;overflow-y:auto;padding:12px;outline:none;background:#fff;color:#111;-webkit-user-select:text;user-select:text;white-space:pre-wrap;line-height:1.5;font-size:16px;}
     .editor-content ul{padding-left:20px;margin:8px 0;}
     .editor-content li{list-style-type:disc;margin-bottom:4px;}
-    .editor-content img{max-width:100%;height:auto;border-radius:8px;margin:4px 0;}
-    /* 체크리스트 모달 */
-    .cl-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:6px;cursor:pointer;-webkit-user-select:none;user-select:none;}
-    .cl-item input[type=checkbox]{width:20px;height:20px;flex-shrink:0;margin-top:2px;cursor:pointer;accent-color:var(--accent);}
+    .editor-content img{max-width:100%;height:auto;border-radius:6px;margin:4px 0;}
+    .subBox{margin-top:12px;padding:12px;background:var(--panel2);border-radius:var(--ctl);border:1px solid var(--line2);}
+
+    /* 마감 체크리스트 */
+    .cl-item{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--ctl);background:#fff;margin-bottom:6px;cursor:pointer;}
+    .cl-item input[type=checkbox]{width:24px;height:24px;flex-shrink:0;margin-top:1px;cursor:pointer;}
     .cl-item-body{flex:1;}
-    .cl-item-title{font-size:14px;font-weight:900;color:var(--text);}
-    .cl-item-desc{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.4;white-space:pre-line;}
-    .cl-item.hl-yellow{background:rgba(255,235,59,.2);border-color:rgba(255,235,59,.6);}
+    .cl-item-title{font-size:16px;font-weight:700;color:var(--text);}
+    .cl-item-desc{font-size:14px;color:var(--muted);margin-top:3px;line-height:1.45;white-space:pre-line;}
+    .cl-item.hl-yellow{background:#fff8dc;border-color:#e6cf7a;}
     .cl-item.hl-red .cl-item-title{color:var(--bad);}
-    .cl-item.hl-green{background:rgba(39,174,96,.1);border-color:rgba(39,174,96,.3);}
-    /* 어드민 체크리스트 편집 */
+    .cl-item.hl-green{background:rgba(15,123,79,.07);border-color:rgba(15,123,79,.3);}
     .cl-edit-table{width:100%;border-collapse:collapse;font-size:13px;}
-    .cl-edit-table th{background:#f1f2f6;padding:8px 6px;border-bottom:2px solid var(--line);text-align:left;white-space:nowrap;}
-    .cl-edit-table td{padding:4px 4px;border-bottom:1px solid var(--line);vertical-align:middle;}
-    .cl-edit-table input[type=text]{padding:6px 8px;font-size:12px;border-radius:8px;border:1px solid #ced6e0;width:100%;}
-    .cl-edit-table select{padding:6px 4px;font-size:12px;border-radius:8px;border:1px solid #ced6e0;}
-    .cl-edit-table input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);}
+    .cl-edit-table th{position:static;padding:8px 6px;}
+    .cl-edit-table td{padding:4px;vertical-align:middle;}
+    .cl-edit-table input[type=text]{padding:6px 8px;font-size:14px;min-height:38px;width:100%;}
+    .cl-edit-table select{padding:6px 4px;font-size:14px;min-height:38px;}
+    .cl-edit-table input[type=checkbox]{width:20px;height:20px;}
     .cl-move-btns{display:flex;flex-direction:column;gap:2px;align-items:center;}
-    .cl-move-btns button{width:26px;height:22px;padding:0;font-size:12px;line-height:1;border-radius:6px;border:1px solid #ced6e0;background:#fff;cursor:pointer;}
+    .cl-move-btns button{width:34px;height:26px;padding:0;font-size:12px;line-height:1;border-radius:4px;border:1px solid #c3cad2;background:#fff;cursor:pointer;}
     .cl-move-btns button:disabled{opacity:.3;cursor:default;}
-    /* z-index */
-    #adminMenuOverlay{z-index:1000!important;}
+    .btn.cat-active{border-color:var(--accent);background:rgba(var(--accent-rgb),.1);color:var(--accent);}
+
     #actionLogOverlay,#empEditOverlay,#logEditOverlay,#logAddOverlay,#checklistEditOverlay{z-index:2000!important;}
     #noticeOverlay,#closeCheckOverlay,#outNoteOverlay,.toast{z-index:5000!important;}
     #wagePromptOverlay,#wagePinOverlay,#wageCalOverlay{z-index:6000!important;}
     #pinOverlay{z-index:9999!important;}
-    #sec-emp .grid{grid-template-columns:1fr!important;}
-    #sec-emp .card{border-radius:22px;}
-    #sec-emp h2{font-size:22px;}
-    #sec-emp table{min-width:860px;}
-    #logTable tr{cursor:pointer;transition:background 0.1s;}
-    #logTable tr:hover{background:#f8f9fa;}
-    .btn.cat-active{border-color:transparent;background:var(--warn);color:#fff;}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important;}}
   </style>
 </head>
 <body>
-<div id="syncStatus">서버 연결 중...</div>
 <header>
   <div class="topbar">
-    <div class="brand">
-      <div class="logoWrap"><img id="logoImg" class="logo" alt="가게 로고" src="tamnayo.png" /></div>
-    </div>
-    <div class="right">
-      <div class="clockBlock"><div class="time" id="nowTime">--:--:--</div><div class="date" id="nowDate">----</div></div>
-    </div>
+    <img id="logoImg" class="logo" alt="탐나는피자" src="tamnayo.png" />
+    <nav class="mainNav" id="mainNav" aria-label="관리자 메뉴">
+      <button class="navTab active" data-sec="sec-att">출퇴근</button>
+      <button class="navTab" data-sec="sec-log">근태·급여</button>
+      <button class="navTab" data-sec="sec-emp">직원</button>
+      <button class="navTab" data-sec="sec-set">공지·설정</button>
+    </nav>
+    <div class="spacer"></div>
+    <span id="syncStatus">연결 중</span>
+    <div class="clockBlock"><span class="date" id="nowDate">-</span><span class="time" id="nowTime">--:--:--</span></div>
+    <button class="btn small" id="btnAdminEnter">관리자</button>
+    <button class="btn small" id="btnLockAdmin" hidden>잠금</button>
   </div>
 </header>
 <main>
   <section class="section active" id="sec-att">
-    <div class="grid">
+    <div class="kiosk">
       <div class="card">
-        <h2>출근 / 퇴근 찍기</h2>
-        <div class="split">
-          <div><label>알바 코드 (자동 입력)</label><input id="attCode" inputmode="numeric" autocomplete="off" placeholder="버튼을 누르세요" maxlength="4" readonly /></div>
-          <div><label>이름 (자동 표시)</label><input id="attName" disabled placeholder="-" /></div>
-        </div>
-        <div class="big-actions"><button class="btn good" id="btnIn">출근</button><button class="btn bad" id="btnOut">퇴근</button></div>
-        <div class="row" style="margin-top:10px;">
-          <span class="pill">상태: <strong id="attStatus">-</strong></span>
-          <span class="pill">마지막 기록: <strong id="attLast">-</strong></span>
-          <span class="spacer"></span>
-          <button class="btn small" id="btnClearCode">지우기</button>
-        </div>
-        <div class="hr"></div>
-        <div class="row" style="gap:12px;">
-          <div style="flex:1 1 100%;">
-            <div class="muted" style="font-size:13px;font-weight:900;">빠른 선택</div>
-            <div id="quickButtons" style="margin-top:8px;"></div>
-            <div class="note">• 본인 이름 버튼을 누르면 코드가 자동 입력됩니다.<br/>• 출퇴근 누락 시 <b>사장님께 말씀해주세요.</b></div>
+        <div class="cardHead"><h2>직원 선택</h2><span class="pill" id="onDutyCount"></span></div>
+        <div id="quickButtons"></div>
+      </div>
+      <div class="kioskSide">
+        <div class="card">
+          <input type="hidden" id="attCode" /><input type="hidden" id="attName" />
+          <div class="punchWho empty" id="attWho">직원을 선택하세요</div>
+          <dl class="punchMeta">
+            <dt>상태</dt><dd id="attStatus">-</dd>
+            <dt>마지막 기록</dt><dd id="attLast">-</dd>
+          </dl>
+          <div class="big-actions"><button class="btn good" id="btnIn">출근</button><button class="btn bad" id="btnOut">퇴근</button></div>
+          <div class="row">
+            <span class="muted" style="font-size:13px;">기록이 누락되면 관리자에게 알려주세요.</span>
+            <span class="spacer"></span>
+            <button class="btn small" id="btnClearCode">선택 해제</button>
           </div>
         </div>
-      </div>
-      <div class="card">
-        <h2>최근 기록 (최신 15개)</h2>
-        <div style="overflow:auto;max-height:520px;">
-          <table><thead><tr><th style="width:90px;">유형</th><th style="width:90px;">코드</th><th class="nameCell">이름</th><th>출근여부</th></tr></thead>
-          <tbody id="recentTable"></tbody></table>
+        <div class="card">
+          <div class="cardHead"><h2>최근 기록</h2></div>
+          <div class="tableWrap" style="max-height:420px;">
+            <table><thead><tr><th style="width:70px;">구분</th><th class="nameCell">이름</th><th>시각</th></tr></thead>
+            <tbody id="recentTable"></tbody></table>
+          </div>
         </div>
-        <div class="note">최근 기록은 누락 방지를 위한 참고용입니다.</div>
       </div>
     </div>
   </section>
 
   <section class="section" id="sec-emp">
     <div class="card">
-      <div class="row"><h2 style="margin:0;">알바생 관리 (관리자)</h2><div class="spacer"></div><button class="btn small" id="btnBackFromEmp">← 출근/퇴근</button></div>
-      <div class="hr"></div>
+      <div class="pageHead"><h1>직원</h1></div>
       <div class="grid">
         <div class="card" style="box-shadow:none;">
-          <h2>알바생 등록</h2>
+          <h2>직원 등록</h2>
           <div class="split">
             <div><label>이름</label><input id="empName" placeholder="예) 홍길동" maxlength="30" /></div>
             <div><label>메모 (선택)</label><input id="empMemo" placeholder="예) 주말만" maxlength="60" /></div>
           </div>
           <div class="split" style="margin-top:10px;">
             <div><label>근무 구분</label><select id="empShiftType"><option value="MID">미들</option><option value="CLOSE">마감</option></select></div>
-            <div><label>평일 시급</label><input id="empWage" type="number" placeholder="예) 10030" inputmode="numeric" /></div>
+            <div><label>평일 시급</label><input id="empWage" type="number" placeholder="예) 10320" inputmode="numeric" /></div>
           </div>
           <div class="split" style="margin-top:10px;">
             <div><label style="color:var(--warn)">주말 시급 (토,일)</label><input id="empWageWeekend" type="number" placeholder="선택 (비워두면 평일동일)" inputmode="numeric" /></div>
             <div><label>수습 종료일 (선택)</label><input id="empProbationEnd" type="date" /></div>
           </div>
-          <div class="note" style="margin-top:4px;">* 수습 종료일까지는 최저시급, 다음 날부터 위 시급으로 계산됩니다.
+          <div class="note" style="margin-top:4px;">수습 종료일까지는 최저시급, 다음 날부터 위 시급으로 계산합니다.
           </div>
           <div class="split" style="margin-top:10px;">
             <div><label>근무 시작 시간</label><input id="empWorkStart" type="time" value="17:00" /></div>
@@ -246,13 +290,13 @@
           <div class="row" style="margin-top:10px;"><button class="btn primary" id="btnAddEmp">등록</button><span class="muted" id="nextCodeHint"></span></div>
         </div>
         <div class="card" style="box-shadow:none;">
-          <h2>알바생 조회 / 삭제</h2>
+          <div class="hr"></div><h2>직원 목록</h2>
           <div class="row" style="margin-bottom:10px;">
             <div style="flex:1 1 260px;"><label>검색</label><input id="empSearch" placeholder="예) 0002 또는 길동" /></div>
             <div class="spacer"></div><button class="btn small" id="btnRefreshEmp">새로고침</button>
           </div>
-          <div style="overflow:auto;max-height:520px;">
-            <table><thead><tr><th style="width:90px;">코드</th><th class="nameCell" style="width:160px;">이름</th><th style="width:90px;">구분</th><th>시급(평/주)</th><th>근무시간</th><th style="width:110px;">삭제</th></tr></thead>
+          <div class="tableWrap" style="max-height:520px;">
+            <table><thead><tr><th style="width:90px;">코드</th><th class="nameCell" style="width:160px;">이름</th><th style="width:90px;">구분</th><th>시급(평/주)</th><th>근무시간</th><th style="width:200px;text-align:right;">관리</th></tr></thead>
             <tbody id="empTable"></tbody></table>
           </div>
         </div>
@@ -262,130 +306,79 @@
 
   <section class="section" id="sec-log">
     <div class="card">
-      <div class="row"><h2 style="margin:0;">근태 조회 (관리자)</h2><div class="spacer"></div><button class="btn small" id="btnBackFromLog">← 출근/퇴근</button></div>
-      <div class="hr"></div>
-      <div class="row" style="margin-bottom:10px;gap:10px;flex-wrap:wrap;">
-        <span class="pill">전체 기록: <strong id="logTotal">0</strong>건</span>
-        <label class="muted" style="display:flex;align-items:center;gap:8px;white-space:nowrap;">근무자 : <select id="logFilterEmp" style="min-width:180px;"></select></label>
+      <div class="pageHead">
+        <h1>근태·급여</h1>
+        <select id="logFilterEmp" style="width:auto;min-width:180px;" aria-label="직원 선택"></select>
+        <span class="pill">기록 <strong id="logTotal">0</strong>건</span>
         <div class="spacer"></div>
-        <button class="btn small" id="btnAddShift">근무 추가</button>
+        <button class="btn small primary" id="btnAddShift">근무 추가</button>
         <input type="file" id="csvFileInput" accept=".csv" style="display:none;" />
-        <button class="btn small good" id="btnImportCsv">CSV 불러오기</button>
-        <button class="btn small warn" id="btnExportCsv">CSV 내보내기</button>
+        <button class="btn small" id="btnImportCsv">CSV 불러오기</button>
+        <button class="btn small" id="btnExportCsv">CSV 내보내기</button>
       </div>
-      <div class="hr"></div>
       <div class="log-dashboard">
         <div class="cal-wrapper">
           <div class="calHeader">
-            <button class="btn small" id="calPrevBtn">◀ 이전달</button>
+            <button class="btn small" id="calPrevBtn">이전 달</button>
             <h3 id="calTitle" style="margin:0;font-size:18px;">202X. XX</h3>
-            <button class="btn small" id="calNextBtn">다음달 ▶</button>
+            <button class="btn small" id="calNextBtn">다음 달</button>
           </div>
           <div class="calGrid" id="calendarView"></div>
-          <div class="note" style="margin-top:14px;">• 일요일에 해당 주의 주휴수당(15시간↑)이 표시됩니다.<br/>• 평일 공휴일은 1.5배 시급이 자동 적용됩니다.</div>
+          <div class="note" style="margin-top:12px;">주휴수당은 주 15시간 이상 근무한 주의 일요일 칸에 표시합니다. 평일 공휴일은 시급의 1.5배로 계산합니다. 날짜를 누르면 그날 기록만 봅니다.</div>
         </div>
         <div class="summary-panel" id="summaryPanel"></div>
       </div>
-      <div style="overflow:auto;max-height:540px;">
-        <table><thead><tr><th style="width:110px;">유형</th><th style="width:90px;">코드</th><th class="nameCell" style="width:160px;">이름</th><th style="width:220px;">시간</th><th>비고</th></tr></thead>
+      <h2 class="subHead">출퇴근 기록 <span class="muted" style="font-weight:400;font-size:13px;">행을 누르면 수정합니다</span></h2>
+      <div class="tableWrap" style="max-height:540px;">
+        <table><thead><tr><th style="width:110px;">구분</th><th style="width:90px;">코드</th><th class="nameCell" style="width:160px;">이름</th><th style="width:220px;">시간</th><th>비고</th></tr></thead>
         <tbody id="logTable"></tbody></table>
       </div>
       <div class="hr"></div>
-      <div class="muted" style="font-size:13px;font-weight:900;margin-bottom:8px;">퇴근 특이사항</div>
-      <div style="overflow:auto;max-height:300px;">
+      <h2 class="subHead">퇴근 특이사항</h2>
+      <div class="tableWrap" style="max-height:300px;">
         <table><thead><tr><th style="width:50px;">순번</th><th style="width:100px;">날짜</th><th style="width:80px;">코드</th><th style="width:120px;">작성자</th><th style="width:160px;">시간</th><th>내용</th></tr></thead>
         <tbody id="outNoteTable"></tbody></table>
       </div>
       <div class="hr"></div>
-      <div class="muted" style="font-size:13px;font-weight:900;margin-bottom:8px;">마감 체크리스트 기록</div>
-      <div style="overflow:auto;max-height:300px;">
+      <h2 class="subHead">마감 체크리스트 기록</h2>
+      <div class="tableWrap" style="max-height:300px;">
         <table><thead><tr><th style="width:50px;">순번</th><th style="width:100px;">날짜</th><th style="width:80px;">코드</th><th style="width:120px;">작성자</th><th style="width:160px;">시간</th><th>체크 항목</th></tr></thead>
         <tbody id="closeCheckTable"></tbody></table>
       </div>
     </div>
   </section>
-</main>
-
-<div class="toast" id="toast"></div>
-
-<!-- 관리자 메뉴 -->
-<div class="modalOverlay" id="adminMenuOverlay" role="dialog" aria-modal="true">
-  <div class="modal">
-    <h3>관리자 메뉴</h3>
-    <div class="muted" id="adminStateText"></div>
-    <div class="hr"></div>
-    <div class="menuGrid">
-      <button class="btn primary" id="goEmp">알바생 관리</button>
-      <button class="btn primary" id="goLog">근태 조회</button>
-      <button class="btn" id="btnOpenActionLog">시스템 로그</button>
-      <button class="btn warn" id="btnTestCloseModal">🧪 마감모달 테스트</button>
-      <button class="btn" id="btnLockAdmin">닫기</button>
-    </div>
-    <div class="hr"></div>
-    <div class="muted" style="font-size:13px;font-weight:900;">텔레그램 연동 설정</div>
-    <div class="row" style="margin-top:8px;">
-      <input id="adminTgToken" placeholder="Bot Token" style="flex:1;" type="password" />
-      <button class="btn small primary" id="btnSaveTgToken">저장</button>
-    </div>
-    <div class="row" style="margin-top:8px;">
-      <input id="adminTgChatId" placeholder="Chat ID (숫자)" style="flex:1;" />
-      <button class="btn small primary" id="btnSaveTgId">저장</button>
-      <button class="btn small good" id="btnAutoTgId">자동찾기</button>
-    </div>
-    <div class="note" style="margin-top:4px;">* 자동찾기: 봇에게 먼저 아무 말이나 보내고 누르세요.</div>
-    <div class="row" style="margin-top:8px;">
-      <button class="btn small warn" id="btnTestTg">📨 테스트 메시지 전송</button>
-    </div>
-    <label class="row" style="margin-top:8px;gap:8px;align-items:center;">
-      <input id="tgSystemLogEnabled" type="checkbox" style="width:18px;height:18px;" />
-      <span class="muted" style="font-size:12px;">시스템 로그 텔레그램 전송</span>
-    </label>
-    <div class="hr"></div>
-    <div class="muted" style="font-size:13px;font-weight:900;">급여 설정</div>
-    <div class="split" style="margin-top:8px;">
-      <div><label id="payMinWageLabelA">올해 최저시급</label><input id="payMinWageA" type="number" inputmode="numeric" /></div>
-      <div><label id="payMinWageLabelB">내년 최저시급</label><input id="payMinWageB" type="number" inputmode="numeric" /></div>
-    </div>
-    <div class="row" style="margin-top:8px;">
-      <div style="flex:1;"><label>정시 인정 허용 범위 (분)</label><input id="payGraceMin" type="number" inputmode="numeric" min="0" /></div>
-      <button class="btn small primary" id="btnSavePaySettings" style="align-self:flex-end;">저장</button>
-    </div>
-    <div class="note" style="margin-top:4px;">* 최저시급은 수습기간 급여에 쓰입니다.<br/>* 예정 종료시간보다 이 범위 안에서 일찍 퇴근하면 종료시간까지 인정, 그보다 일찍 퇴근하면 실제 퇴근시각까지만 계산합니다. (출근도 같은 방식)</div>
-    <div class="hr"></div>
-    <div class="muted" style="font-size:13px;font-weight:900;">마감 체크리스트 편집</div>
-    <div class="row" style="margin-top:8px;">
-      <button class="btn primary" id="btnOpenChecklistEdit">체크리스트 편집 열기</button>
-    </div>
-    <div class="hr"></div>
-    <div class="muted" style="font-size:13px;font-weight:900;">오늘의 공지</div>
+  <section class="section" id="sec-set">
+    <div class="setGrid">
+      <div class="card">
+        <div class="cardHead"><h2>오늘의 공지</h2><span class="muted" style="font-size:13px;">출근할 때 직원에게 표시됩니다</span></div>
     <div class="row" style="margin-top:8px;align-items:center;">
-      <label style="margin:0;">유지 시간(초):</label>
-      <input id="adminNoticeDuration" type="number" value="5" style="width:60px;text-align:center;" />
+      <label style="margin:0;">확인 버튼이 열리기까지(초)</label>
+      <input id="adminNoticeDuration" type="number" value="5" style="width:80px;text-align:center;" />
     </div>
-    <div style="margin-top:8px;border:1px solid #ced6e0;border-radius:12px;overflow:hidden;">
+    <div style="margin-top:8px;border:1px solid #c3cad2;border-radius:8px;overflow:hidden;">
       <div class="editor-toolbar">
         <button class="editor-btn" onmousedown="event.preventDefault();execCmd('bold')" title="굵게"><b>B</b></button>
         <button class="editor-btn" onmousedown="event.preventDefault();execCmd('underline')" title="밑줄" style="text-decoration:underline;">U</button>
-        <button class="color-btn" onmousedown="event.preventDefault();execCmd('foreColor','#111111')" title="검정"><span style="color:#111111;font-weight:900;">A</span><span class="c-dot" style="background:#111111;"></span></button>
-        <button class="color-btn" onmousedown="event.preventDefault();execCmd('foreColor','#16a34a')" title="초록"><span style="color:#16a34a;font-weight:900;">A</span><span class="c-dot" style="background:#16a34a;"></span></button>
-        <button class="color-btn" onmousedown="event.preventDefault();execCmd('foreColor','#e74c3c')" title="빨강"><span style="color:#e74c3c;font-weight:900;">A</span><span class="c-dot" style="background:#e74c3c;"></span></button>
+        <button class="color-btn" onmousedown="event.preventDefault();execCmd('foreColor','#111111')" title="검정"><span style="color:#111111;font-weight:700;">A</span><span class="c-dot" style="background:#111111;"></span></button>
+        <button class="color-btn" onmousedown="event.preventDefault();execCmd('foreColor','#16a34a')" title="초록"><span style="color:#16a34a;font-weight:700;">A</span><span class="c-dot" style="background:#16a34a;"></span></button>
+        <button class="color-btn" onmousedown="event.preventDefault();execCmd('foreColor','#e74c3c')" title="빨강"><span style="color:#e74c3c;font-weight:700;">A</span><span class="c-dot" style="background:#e74c3c;"></span></button>
         <button class="editor-btn" onmousedown="event.preventDefault();execCmd('fontSize','5')" title="크게">가</button>
         <button class="editor-btn" onmousedown="event.preventDefault();execCmd('insertUnorderedList')" title="리스트">●</button>
-        <button class="editor-btn" onmousedown="event.preventDefault();document.getElementById('imgUploadInput').click()" title="이미지">🖼️</button>
-        <button class="editor-btn" onmousedown="event.preventDefault();execCmd('removeFormat')" title="초기화">지우기</button>
+        <button class="editor-btn" onmousedown="event.preventDefault();document.getElementById('imgUploadInput').click()" title="사진">사진</button>
+        <button class="editor-btn" onmousedown="event.preventDefault();execCmd('removeFormat')" title="서식 지우기">서식 지우기</button>
       </div>
       <div id="adminNoticeInput" class="editor-content" contenteditable="true" inputmode="text"></div>
       <input type="file" id="imgUploadInput" accept="image/*" style="display:none;" onchange="handleImageUpload(this)">
     </div>
-    <div style="margin-top:10px;padding:10px;background:#f8f9fa;border-radius:10px;border:1px solid var(--line);">
+    <div class="subBox">
       <div class="row" style="margin-bottom:6px;">
         <span class="muted" style="font-size:12px;font-weight:700;">자주 쓰는 문구 보관함</span>
         <div class="spacer"></div>
-        <button class="btn small good" id="btnSaveTemplate">현재 내용 저장</button>
+        <button class="btn small" id="btnSaveTemplate">현재 내용 저장</button>
       </div>
       <div id="templateList" style="max-height:120px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;"></div>
     </div>
-    <div style="margin-top:10px;padding:10px;background:#f8f9fa;border-radius:10px;border:1px solid var(--line);">
+    <div class="subBox">
       <div class="row" style="margin-bottom:6px;">
         <span class="muted" style="font-size:12px;font-weight:700;">이전 공지 불러오기</span>
       </div>
@@ -395,6 +388,71 @@
       <button class="btn primary" id="btnSaveTodayNotice">공지 저장</button>
       <button class="btn" id="btnClearTodayNotice">공지 비우기</button>
     </div>
+      </div>
+      <div class="setCol">
+        <div class="card">
+          <h2>급여 설정</h2>
+    <div class="split" style="margin-top:8px;">
+      <div><label id="payMinWageLabelA">올해 최저시급</label><input id="payMinWageA" type="number" inputmode="numeric" /></div>
+      <div><label id="payMinWageLabelB">내년 최저시급</label><input id="payMinWageB" type="number" inputmode="numeric" /></div>
+    </div>
+    <div class="row" style="margin-top:8px;">
+      <div style="flex:1;"><label>정시 인정 허용 범위 (분)</label><input id="payGraceMin" type="number" inputmode="numeric" min="0" /></div>
+      <button class="btn small primary" id="btnSavePaySettings" style="align-self:flex-end;">저장</button>
+    </div>
+    <div class="note">최저시급은 수습기간 급여 계산에 씁니다.<br/>예정 종료시간보다 허용 범위 안에서 일찍 퇴근하면 종료시간까지 인정하고, 그보다 일찍 퇴근하면 실제 퇴근시각까지만 계산합니다. 출근도 같은 기준입니다.</div>
+        </div>
+        <div class="card">
+          <h2>마감 체크리스트</h2>
+          <div class="row">
+            <button class="btn" id="btnOpenChecklistEdit">항목 편집</button>
+            <button class="btn" id="btnTestCloseModal">미리보기</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>텔레그램 알림</h2>
+    <div class="row" style="margin-top:8px;">
+      <input id="adminTgToken" placeholder="Bot Token" style="flex:1;" type="password" />
+      <button class="btn small primary" id="btnSaveTgToken">저장</button>
+    </div>
+    <div class="row" style="margin-top:8px;">
+      <input id="adminTgChatId" placeholder="Chat ID (숫자)" style="flex:1;" />
+      <button class="btn small primary" id="btnSaveTgId">저장</button>
+      <button class="btn small" id="btnAutoTgId">자동찾기</button>
+    </div>
+    <div class="note" style="margin-top:6px;">자동찾기는 봇에게 메시지를 한 번 보낸 뒤 누르세요.</div>
+    <div class="row" style="margin-top:8px;">
+      <button class="btn small" id="btnTestTg">테스트 메시지 보내기</button>
+    </div>
+    <label class="row" style="margin-top:8px;gap:8px;align-items:center;">
+      <input id="tgSystemLogEnabled" type="checkbox" style="width:18px;height:18px;" />
+      <span class="muted" style="font-size:12px;">시스템 로그도 텔레그램으로 받기</span>
+    </label>
+        </div>
+        <div class="card">
+          <h2>시스템 로그</h2>
+          <div class="row"><button class="btn" id="btnOpenActionLog">최근 로그 보기</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<div id="adminMenuOverlay" hidden></div>
+
+<!-- 관리자 PIN -->
+<div class="modalOverlay" id="pinOverlay" role="dialog" aria-modal="true">
+  <div class="modal" style="width:min(380px,100%);">
+    <h3 id="pinTitle">관리자 PIN</h3>
+    <div class="muted" id="pinDesc"></div>
+    <input id="pinInput" class="pinInput" type="password" autocomplete="off" autocapitalize="off" style="margin-top:14px;" />
+    <div class="fieldError" id="pinError"></div>
+    <div class="modalActions" style="margin-top:8px;">
+      <button class="btn" id="pinCancel">취소</button>
+      <button class="btn primary" id="pinOk">확인</button>
+    </div>
   </div>
 </div>
 
@@ -402,7 +460,7 @@
 <div class="modalOverlay" id="checklistEditOverlay" role="dialog" aria-modal="true">
   <div class="modal" style="width:min(900px,100%);max-height:90dvh;">
     <div class="row"><h3 style="margin:0;">마감 체크리스트 편집</h3><div class="spacer"></div><button class="btn small" id="btnCloseChecklistEdit">닫기</button></div>
-    <div class="muted" style="font-size:12px;margin-top:4px;">항목 추가/수정/삭제 후 저장하세요.</div>
+    <div class="muted" style="font-size:13px;margin-top:4px;">변경한 내용은 저장을 눌러야 반영됩니다.</div>
     <div class="hr"></div>
     <div style="overflow-x:auto;">
       <table class="cl-edit-table">
@@ -411,9 +469,9 @@
       </table>
     </div>
     <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap;">
-      <button class="btn good" id="btnClAddRow">+ 항목 추가</button>
+      <button class="btn" id="btnClAddRow">항목 추가</button>
       <div class="spacer"></div>
-      <button class="btn bad" id="btnClReset">기본값 초기화</button>
+      <button class="btn bad" id="btnClReset">기본값으로 되돌리기</button>
       <button class="btn primary" id="btnClSave">저장</button>
     </div>
   </div>
@@ -423,9 +481,9 @@
 <div class="modalOverlay" id="actionLogOverlay">
   <div class="modal" style="width:min(700px,100%);">
     <h3>시스템 로그</h3>
-    <div class="muted">최근 100개 기록</div>
+    <div class="muted">최근 100건</div>
     <div class="hr"></div>
-    <div style="max-height:500px;overflow-y:auto;">
+    <div class="tableWrap" style="max-height:500px;">
       <table><thead><tr><th>시간</th><th>동작</th><th>상세</th></tr></thead><tbody id="actionLogTable"></tbody></table>
     </div>
     <div style="margin-top:10px;text-align:right;"><button class="btn" id="btnCloseActionLog">닫기</button></div>
@@ -435,15 +493,15 @@
 <!-- 공지 -->
 <div class="modalOverlay" id="noticeOverlay" role="dialog" aria-modal="true">
   <div class="modal noticeModal">
-    <div class="notice-banner">📢 오늘의 공지</div>
+    <div class="notice-banner">오늘의 공지</div>
     <div class="notice-body-wrap">
       <div class="muted" id="noticeDateText">-</div>
       <div id="noticeText" class="editor-content notice-content" style="border:none;min-height:auto;"></div>
       <div class="countWrap">
         <div class="ring"><svg viewBox="0 0 80 80"><circle class="bg" cx="40" cy="40" r="30"></circle><circle class="fg" id="noticeRing" cx="40" cy="40" r="30"></circle></svg><div class="num" id="noticeNum">5</div></div>
-        <div class="muted" style="font-size:12px;">천천히 읽어주세요~ 잠시 후 확인 버튼이 열려요</div>
+        <div class="muted" style="font-size:14px;">내용을 읽은 뒤 확인할 수 있습니다.</div>
       </div>
-      <div class="modalActions"><button class="btn primary" id="noticeOk" disabled>😊 숙지하였습니다</button></div>
+      <div class="modalActions"><button class="btn primary" id="noticeOk" disabled>확인했습니다</button></div>
     </div>
   </div>
 </div>
@@ -451,12 +509,11 @@
 <!-- 출근 완료 -->
 <div class="modalOverlay" id="clockInDoneOverlay" role="dialog" aria-modal="true">
   <div class="modal friendly" style="text-align:center;">
-    <div style="font-size:40px;line-height:1;">✅</div>
-    <h3 id="clockInDoneTitle" style="margin-top:10px;">-</h3>
+    <h3 id="clockInDoneTitle">-</h3>
     <div class="muted" id="clockInDoneTime">-</div>
     <div class="hr"></div>
     <div class="modalActions" style="justify-content:center;">
-      <button class="btn primary" id="clockInDoneNoticeBtn" style="display:none;">📢 오늘의 공지 확인 (필수)</button>
+      <button class="btn primary" id="clockInDoneNoticeBtn" style="display:none;">오늘의 공지 확인 (필수)</button>
       <button class="btn" id="clockInDoneClose">확인</button>
     </div>
   </div>
@@ -465,8 +522,8 @@
 <!-- 특이사항 -->
 <div class="modalOverlay" id="outNoteOverlay" role="dialog" aria-modal="true">
   <div class="modal friendly">
-    <h3>📝 오늘의 특이사항 (선택)</h3>
-    <div class="muted">퇴근 저장 전에 특이사항을 남길 수 있어요.</div>
+    <h3>퇴근 특이사항 (선택)</h3>
+    <div class="muted">전달할 내용이 있으면 적어주세요.</div>
     <div class="hr"></div>
     <label>특이사항</label>
     <div class="row" style="gap:8px;margin:8px 0 10px;">
@@ -475,7 +532,7 @@
       <button class="btn small" type="button" data-cat="물품">물품</button>
       <button class="btn small" type="button" data-cat="기타">기타</button>
     </div>
-    <textarea id="outNoteText" placeholder="특이사항이 없다면 건너뛰기!"></textarea>
+    <textarea id="outNoteText" placeholder="없으면 건너뛰기를 누르세요"></textarea>
     <div class="modalActions">
       <button class="btn" id="outNoteSkip">건너뛰기</button>
       <button class="btn primary" id="outNoteSave">저장 후 퇴근</button>
@@ -486,7 +543,7 @@
 <!-- 알바생 수정 -->
 <div class="modalOverlay" id="empEditOverlay" role="dialog" aria-modal="true">
   <div class="modal">
-    <h3>알바생 정보 수정</h3>
+    <h3>직원 정보 수정</h3>
     <div class="hr"></div>
     <div class="split" style="margin-top:10px;">
       <div><label>코드</label><input id="empEditCode" readonly /></div>
@@ -500,7 +557,7 @@
       <div><label style="color:var(--warn)">주말 시급</label><input id="empEditWageWeekend" type="number" /></div>
       <div><label>수습 종료일 (비우면 수습 없음)</label><input id="empEditProbationEnd" type="date" /></div>
     </div>
-    <div class="note" style="margin-top:4px;">* 수습 종료일까지는 최저시급, 다음 날부터 정상 시급으로 계산됩니다.</div>
+    <div class="note" style="margin-top:4px;">수습 종료일까지는 최저시급, 다음 날부터 정상 시급으로 계산합니다.</div>
     <label>메모</label><input id="empEditMemo" maxlength="30" />
     <div class="split" style="margin-top:10px;">
       <div><label>근무 시작</label><input id="empEditWorkStart" type="time" /></div>
@@ -517,17 +574,17 @@
 <div class="modalOverlay" id="logAddOverlay" role="dialog" aria-modal="true">
   <div class="modal">
     <h3>근무 추가</h3>
-    <div class="muted">누락된 근무를 수동으로 추가합니다.</div>
+    <div class="muted">누락된 출퇴근 기록을 직접 추가합니다.</div>
     <div class="hr"></div>
     <div class="split" style="margin-top:10px;">
-      <div><label>알바생</label><select id="logAddEmp"></select></div>
+      <div><label>직원</label><select id="logAddEmp"></select></div>
       <div><label>추가 유형</label><select id="logAddMode"><option value="SHIFT">출근+퇴근</option><option value="IN">출근만</option><option value="OUT">퇴근만</option></select></div>
     </div>
     <div style="margin-top:10px;">
-      <label>날짜 (여러 개 선택 후 [담기])</label>
-      <div class="row"><input id="logAddDate" type="date" style="flex:1;" /><button class="btn small" id="btnPushDate" style="flex:0 0 auto;">담기</button></div>
-      <div id="selectedDateList" style="margin-top:8px;padding:4px;border:1px solid var(--line);border-radius:10px;min-height:40px;display:flex;flex-wrap:wrap;gap:4px;background:#f8f9fa;">
-        <span class="muted" style="font-size:12px;padding:4px;">날짜를 담아주세요</span>
+      <label>날짜 (여러 날이면 하나씩 추가)</label>
+      <div class="row"><input id="logAddDate" type="date" style="flex:1;" /><button class="btn small" id="btnPushDate" style="flex:0 0 auto;">날짜 추가</button></div>
+      <div id="selectedDateList" style="margin-top:8px;padding:4px;border:1px solid var(--line);border-radius:8px;min-height:40px;display:flex;flex-wrap:wrap;gap:4px;background:var(--panel2);">
+        <span class="muted" style="font-size:12px;padding:4px;">선택한 날짜 없음</span>
       </div>
     </div>
     <div class="split" style="margin-top:10px;">
@@ -560,7 +617,7 @@
     </div>
     <label class="row" style="margin-top:10px;gap:8px;align-items:center;">
       <input id="logEditHandoff" type="checkbox" style="width:18px;height:18px;" />
-      <span>땜빵(인수인계) - 정시 인정 없이 실제 시간만 근무로 인정</span>
+      <span>대체 근무(땜빵): 실제 근무시간만 인정</span>
     </label>
     <label style="margin-top:10px;">비고</label>
     <textarea id="logEditNote" placeholder="예) 병원 / 개인사정"></textarea>
@@ -575,13 +632,13 @@
 <!-- 마감 체크리스트 모달 -->
 <div class="modalOverlay" id="closeCheckOverlay" role="dialog" aria-modal="true">
   <div class="modal friendly" style="width:min(640px,100%);">
-    <h3>📋 매장 영업마감 체크리스트</h3>
-    <div class="muted">마감 항목을 체크한 뒤 퇴근을 완료하세요.</div>
+    <h3>영업 마감 체크리스트</h3>
+    <div class="muted">모든 항목을 확인한 뒤 퇴근할 수 있습니다.</div>
     <div class="hr"></div>
     <div id="closeCheckList"></div>
     <div class="modalActions" style="margin-top:20px;">
       <button class="btn" id="closeCheckCancel">닫기</button>
-      <button class="btn primary" id="closeCheckDone" disabled>완료 후 퇴근</button>
+      <button class="btn primary" id="closeCheckDone" disabled>확인 완료, 퇴근</button>
     </div>
   </div>
 </div>
@@ -683,10 +740,19 @@ onValue(ref(db, 'tamnaData'), (snapshot) => {
     if (typeof renderAttendancePanel === 'function') renderAttendancePanel();
     if (typeof renderLogAll === 'function') { renderLogFilterOptions(); renderLogAll(); }
     if (typeof renderEmployees === 'function') renderEmployees();
-    const s = document.getElementById('syncStatus');
-    if (s) { s.textContent = "● 서버 동기화됨"; s.style.background = "rgba(39,174,96,0.8)"; }
+    updateSyncStatus();
   } catch(e) { console.error(e); }
 });
+
+// 서버 연결 상태 표시
+let fbConnected = true;
+function updateSyncStatus() {
+  const s = document.getElementById('syncStatus'); if (!s) return;
+  if (!fbConnected) { s.textContent = "오프라인"; s.className = "off"; }
+  else if (fbFirstLoad) { s.textContent = "동기화됨"; s.className = "ok"; }
+  else { s.textContent = "연결 중"; s.className = ""; }
+}
+onValue(ref(db, '.info/connected'), (snap) => { fbConnected = snap.val() !== false; updateSyncStatus(); });
 
 // ─── 오늘 공지 전담 실시간 리스너 ─────────────────────────────────────────────
 let todayNoticeCache = { text: "", duration: 5 };
@@ -742,6 +808,8 @@ function nowTS() { return Date.now(); }
 function dateKey(ts) { const d=new Date(ts); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
 function todayKey() { return dateKey(Date.now()); }
 function fmtTS(ts) { const d=new Date(ts); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}:${String(d.getSeconds()).padStart(2,"0")}`; }
+function fmtHM(ts) { const d=new Date(ts); return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; }
+function fmtShort(ts) { const d=new Date(ts); return dateKey(ts)===todayKey() ? fmtHM(ts) : `${d.getMonth()+1}/${d.getDate()} ${fmtHM(ts)}`; }
 function toast(msg, type) { const el=document.getElementById("toast"); el.textContent=msg; el.className="toast show"+(type==="danger"?" danger":""); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove("show"),2500); }
 function escapeHtml(s) { return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;"); }
 function normalizeCode(v) { return (v||"").replace(/\D/g,"").slice(0,4); }
@@ -840,21 +908,48 @@ window.sendTelegramAlert = async function(text) {
 
 // ─── 관리자 인증 ──────────────────────────────────────────────────────────────
 let adminUnlocked = false;
+let adminLastActive = Date.now();
+const ADMIN_IDLE_LOCK_MS = 5 * 60 * 1000;
 function hasPin() { return !!String(loadJSON(ADMIN_PIN_KEY,"") || "").trim(); }
 function isAdminUnlocked() { return adminUnlocked; }
-function lockAdmin() { adminUnlocked = false; document.getElementById("adminMenuOverlay").classList.remove("show"); }
-function updateAdminStateText() {
-  const el = document.getElementById("adminStateText");
-  if (!el) return;
-  el.textContent = !hasPin() ? "관리자 PIN 미설정" : (adminUnlocked ? "관리자 잠금 해제됨" : "관리자 PIN 잠금");
+function setAdminUI(on) {
+  document.body.classList.toggle("admin", on);
+  document.getElementById("btnAdminEnter").hidden = on;
+  document.getElementById("btnLockAdmin").hidden = !on;
+}
+function unlockAdmin() { adminUnlocked = true; adminLastActive = Date.now(); setAdminUI(true); }
+function lockAdmin() {
+  adminUnlocked = false; setAdminUI(false);
+  ["actionLogOverlay","empEditOverlay","logEditOverlay","logAddOverlay","checklistEditOverlay"].forEach(id => document.getElementById(id)?.classList.remove("show"));
+  if (!document.getElementById("sec-att").classList.contains("active")) showSection("sec-att");
+}
+function updateAdminStateText() {}
+// 매장 태블릿에 관리자 화면이 열린 채 방치되지 않도록 일정 시간 조작이 없으면 잠금
+["pointerdown","keydown"].forEach(ev => document.addEventListener(ev, () => { adminLastActive = Date.now(); }, true));
+setInterval(() => { if (adminUnlocked && Date.now() - adminLastActive > ADMIN_IDLE_LOCK_MS) { lockAdmin(); toast("관리자 화면을 잠갔습니다"); } }, 15000);
+
+// PIN 입력 창. 확인 시 입력값, 취소 시 null. check가 오류 문구를 돌려주면 창을 닫지 않는다.
+function askPin(title, desc, check) {
+  return new Promise(r => {
+    const ov = document.getElementById("pinOverlay"), inp = document.getElementById("pinInput"), err = document.getElementById("pinError");
+    document.getElementById("pinTitle").textContent = title;
+    document.getElementById("pinDesc").textContent = desc || "";
+    inp.value = ""; err.textContent = "";
+    ov.classList.add("show"); setTimeout(() => inp.focus(), 50);
+    const ok = document.getElementById("pinOk"), cancel = document.getElementById("pinCancel");
+    const done = (v) => { ov.classList.remove("show"); ok.onclick = null; cancel.onclick = null; inp.onkeydown = null; r(v); };
+    const submit = () => { const v = inp.value.trim(); const msg = check ? check(v) : ""; if (msg) { err.textContent = msg; inp.value = ""; inp.focus(); return; } done(v); };
+    ok.onclick = submit; cancel.onclick = () => done(null);
+    inp.onkeydown = (e) => { if (e.key === "Enter") submit(); };
+  });
 }
 
 // 서버 첫 동기화가 끝날 때까지 대기 (최대 8초)
 async function waitServerReady() {
   if (fbFirstLoad) return true;
-  toast("서버 연결 중... 잠시만 기다려주세요");
+  toast("서버에 연결하는 중입니다");
   const ok = await Promise.race([fbReady.then(() => true), new Promise(r => setTimeout(() => r(false), 8000))]);
-  if (!ok) toast("서버 연결이 안 됩니다. 인터넷 확인 후 다시 시도하세요", "danger");
+  if (!ok) toast("서버에 연결하지 못했습니다. 인터넷 연결을 확인하세요.", "danger");
   return ok;
 }
 
@@ -863,20 +958,17 @@ async function ensureAdmin(reason="관리자 기능") {
   if (!await waitServerReady()) return false;
   const savedPin = String(loadJSON(ADMIN_PIN_KEY,"") || "").trim();
   if (!savedPin) {
-    const created = prompt("관리자 PIN이 없습니다. 사용할 PIN을 등록하세요 (4자리 이상)");
-    if (created === null) return false;
-    const pin = String(created).trim();
-    if (pin.length < 4) { toast("PIN은 4자리 이상"); return false; }
+    const pin = await askPin("관리자 PIN 등록", "등록된 PIN이 없습니다. 사용할 PIN을 4자리 이상으로 정하세요.", v => v.length < 4 ? "4자리 이상 입력하세요." : "");
+    if (pin === null) return false;
     await saveJSON(ADMIN_PIN_KEY, pin);
-    adminUnlocked = true;
-    toast("관리자 PIN 등록 완료");
+    unlockAdmin();
+    toast("관리자 PIN을 등록했습니다");
     return true;
   }
-  if (adminUnlocked) return true;
-  const input = prompt(`${reason} - PIN 입력`);
+  if (adminUnlocked) { adminLastActive = Date.now(); return true; }
+  const input = await askPin("관리자 PIN", reason, v => v === savedPin ? "" : "PIN이 일치하지 않습니다.");
   if (input === null) return false;
-  if (String(input).trim() !== savedPin) { toast("PIN 불일치"); return false; }
-  adminUnlocked = true;
+  unlockAdmin();
   return true;
 }
 
@@ -892,6 +984,9 @@ setInterval(tickClock, 250); tickClock();
 function showSection(id) {
   document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
   document.getElementById(id)?.classList.add("active");
+  document.querySelectorAll(".navTab").forEach(t => t.classList.toggle("active", t.dataset.sec === id));
+  window.scrollTo(0, 0);
+  if (id === "sec-set") fillSettings();
   if (id === "sec-att") renderAttendancePanel();
   if (id === "sec-emp") renderEmployees();
   if (id === "sec-log") { renderLogFilterOptions(); renderLogAll(); }
@@ -1056,25 +1151,30 @@ function addLog({code,name,type,note=""}) { const l=getLogs(); l.push({id:nextLo
 
 function onCodeChanged() {
   const c = normalizeCode(attCode.value);
-  if (c.length !== 4) { attName.value=""; attStatus.textContent="-"; attLast.textContent="-"; return; }
-  const e = findEmpByCode(c);
-  attName.value = e ? e.name : "";
-  if (!e) { attStatus.textContent="미등록 코드"; attLast.textContent="-"; return; }
-  const l = getLastEvent(c);
-  attStatus.textContent = l && l.type==="IN" ? "출근 상태" : "퇴근 상태";
-  attLast.textContent   = l ? `${l.type==="IN"?"출근":"퇴근"} · ${fmtTS(l.ts)}` : "기록 없음";
+  const who = document.getElementById("attWho");
+  const bIn = document.getElementById("btnIn"), bOut = document.getElementById("btnOut");
+  document.querySelectorAll("#quickButtons .staffTile").forEach(b => b.classList.toggle("sel", b.dataset.c === c));
+  bIn.classList.remove("off"); bOut.classList.remove("off");
+  const e = c.length === 4 ? findEmpByCode(c) : null;
+  if (!e) { attName.value=""; who.textContent="직원을 선택하세요"; who.classList.add("empty"); attStatus.textContent="-"; attLast.textContent="-"; return; }
+  attName.value = e.name; who.textContent = e.name; who.classList.remove("empty");
+  const l = getLastEvent(c), working = !!l && l.type==="IN";
+  attStatus.textContent = working ? "근무 중" : "퇴근";
+  attLast.textContent   = l ? `${l.type==="IN"?"출근":"퇴근"} ${fmtTS(l.ts).slice(0,16)}` : "기록 없음";
+  (working ? bIn : bOut).classList.add("off");
 }
+function clearSelection() { attCode.value=""; onCodeChanged(); }
 attCode.addEventListener("input", onCodeChanged);
-bindClick("btnClearCode", () => { attCode.value=""; onCodeChanged(); });
+bindClick("btnClearCode", clearSelection);
 
 document.getElementById("btnIn").addEventListener("click", async () => {
   if (attProcessing) return;
   const c = attCode.value;
-  if (c.length !== 4) { recordAction("출근 실패","미선택"); return toast("알바생을 선택해주세요"); }
+  if (c.length !== 4) { recordAction("출근 실패","미선택"); return toast("직원을 먼저 선택하세요"); }
   const e = findEmpByCode(c);
-  if (!e) { recordAction("출근 실패",`미등록(${c})`); return toast("미등록 코드"); }
-  if (e.resigned) { recordAction("출근 실패",`퇴사자(${c})`); return toast("퇴사 처리된 알바생입니다", "danger"); }
-  if (!canClockIn(c)) { recordAction("출근 실패",`이미 출근(${c})`); return toast("이미 출근 상태"); }
+  if (!e) { recordAction("출근 실패",`미등록(${c})`); return toast("등록되지 않은 직원입니다"); }
+  if (e.resigned) { recordAction("출근 실패",`퇴사자(${c})`); return toast("퇴사 처리된 직원입니다", "danger"); }
+  if (!canClockIn(c)) { recordAction("출근 실패",`이미 출근(${c})`); return toast("이미 출근 처리되어 있습니다"); }
   attProcessing = true; setAttButtons(true);
   try {
     recordAction("출근 시도", `${e.name}(${c})`);
@@ -1085,6 +1185,7 @@ document.getElementById("btnIn").addEventListener("click", async () => {
     renderAttendancePanel();
     const { text: noticeText } = await fetchTodayNoticeFresh();
     await showClockInDone(e.name, now, !!noticeText);
+    clearSelection(); // 다음 사람이 앞사람 이름으로 찍지 않도록 선택 해제
   } finally {
     attProcessing = false; setAttButtons(false);
   }
@@ -1093,10 +1194,10 @@ document.getElementById("btnIn").addEventListener("click", async () => {
 document.getElementById("btnOut").addEventListener("click", async () => {
   if (attProcessing) return;
   const c = attCode.value;
-  if (c.length !== 4) { recordAction("퇴근 실패","미선택"); return toast("알바생을 선택해주세요"); }
+  if (c.length !== 4) { recordAction("퇴근 실패","미선택"); return toast("직원을 먼저 선택하세요"); }
   const e = findEmpByCode(c);
-  if (!e) { recordAction("퇴근 실패",`미등록(${c})`); return toast("미등록 코드"); }
-  if (!canClockOut(c)) { recordAction("퇴근 실패",`출근기록없음(${c})`); return toast("출근 기록 없음"); }
+  if (!e) { recordAction("퇴근 실패",`미등록(${c})`); return toast("등록되지 않은 직원입니다"); }
+  if (!canClockOut(c)) { recordAction("퇴근 실패",`출근기록없음(${c})`); return toast("출근 기록이 없습니다"); }
   attProcessing = true; setAttButtons(true);
   try {
     recordAction("퇴근 시도", `${e.name}(${c})`);
@@ -1112,13 +1213,14 @@ document.getElementById("btnOut").addEventListener("click", async () => {
     const combined = [manualNote, checkStr].filter(Boolean).join("\n");
     addLog({code:c, name:e.name, type:"OUT", note:combined});
     if (checkItems.length) addCloseCheckLog({code:c, name:e.name, items:checkItems});
-    toast(`${e.name} 퇴근`);
+    toast(`${e.name} 퇴근 처리했습니다`);
     let tgMsg = `[퇴근] ${e.name}님 퇴근 (${fmtTS(nowTS())})`;
     if (manualNote) tgMsg += `\n특이사항: ${manualNote}`;
     sendTelegramAlert(tgMsg);
     recordAction("퇴근 완료", `${e.name}(${c})`);
     renderAttendancePanel();
     await showPersonalWage(c, e.name);
+    clearSelection();
   } finally {
     attProcessing = false; setAttButtons(false);
   }
@@ -1146,7 +1248,7 @@ function askWagePin(code) {
     const savedPin = loadJSON(getWagePinKey(code), null);
     const isFirst  = !savedPin;
     document.getElementById("wagePinDesc").innerHTML = isFirst
-      ? "처음 설정하는 경우입니다.<br/><b>생년월일 6자리</b>가 급여 확인 비밀번호로 저장됩니다."
+      ? "처음 확인하는 경우입니다.<br/>지금 입력하는 <b>생년월일 6자리</b>가 급여 확인 비밀번호로 저장됩니다."
       : "생년월일 6자리를 입력하세요.";
     document.getElementById("wagePinInput").value = "";
     document.getElementById("wagePinError").textContent = "";
@@ -1161,14 +1263,14 @@ function askWagePin(code) {
     confirm.onclick = async () => {
       const entered = document.getElementById("wagePinInput").value.trim();
       if (entered.length !== 6 || !/^\d{6}$/.test(entered)) {
-        document.getElementById("wagePinError").textContent = "6자리 숫자로 입력해주세요."; return;
+        document.getElementById("wagePinError").textContent = "숫자 6자리를 입력하세요."; return;
       }
       if (isFirst) {
         await saveJSON(getWagePinKey(code), entered);
         done(true);
       } else {
         if (entered === savedPin) { done(true); }
-        else { document.getElementById("wagePinError").textContent = "비밀번호가 틀렸어요."; }
+        else { document.getElementById("wagePinError").textContent = "비밀번호가 일치하지 않습니다."; }
       }
     };
     cancel.onclick = () => done(false);
@@ -1182,7 +1284,7 @@ function renderWageCalendar(empCode) {
   const emp   = findEmpByCode(empCode);
   const empName = emp ? emp.name : empCode;
 
-  document.getElementById("wageCalTitle").textContent = `💰 ${empName}님 예상 급여`;
+  document.getElementById("wageCalTitle").textContent = `${empName}님 예상 급여`;
   document.getElementById("wageCalMonthLabel").textContent = `${year}년 ${month}월`;
 
   // 달력 그리드
@@ -1205,12 +1307,13 @@ function renderWageCalendar(empCode) {
     if (dk === todayKey()) cell.classList.add("today");
     const hol = isHoliday(dk);
     const st  = calcDayStats(dk, empCode);
-    let inner = `<div class="calNum" style="${hol?'color:var(--bad);':''}">${d}${hol?'(휴)':''}</div>`;
+    let inner = `<div class="calNum" style="${hol?'color:var(--bad);':''}">${d}${hol?' 공휴일':''}</div>`;
     if (new Date(year,month-1,d).getDay()===0) {
       const j = getWeeklyJuhyu(new Date(year,month-1,d), empCode);
-      if (j>0) inner += `<span class="tag juhyu">주휴💰 +${j.toLocaleString()}</span>`;
+      if (j>0) inner += `<span class="tag juhyu">주휴 +${j.toLocaleString()}</span>`;
     }
-    if (st.has) inner += `<div class="calData"><span class="calTime">${st.h>0?st.h+'h ':''} ${st.m}m</span>${st.pay>0?`<span class="calPay">${st.pay.toLocaleString()}원</span>`:''}</div>`;
+    inner += lateTagHtml(dk, empCode);
+    if (st.has) inner += `<div class="calData"><span class="calTime">${st.h>0?st.h+'시간 ':''}${st.m}분</span>${st.pay>0?`<span class="calPay">${st.pay.toLocaleString()}원</span>`:''}</div>`;
     cell.innerHTML = inner;
     g.appendChild(cell);
   }
@@ -1243,11 +1346,11 @@ function renderWageCalendar(empCode) {
   sumHtml += `<div class="summary-item"><div class="summary-title">기본 급여</div><div class="summary-value">${totalBase.toLocaleString()}원</div></div>`;
   if (jDetails.length) {
     sumHtml += `<div class="summary-item"><div class="summary-title">주휴수당</div><div class="juhyu-list">`;
-    jDetails.forEach(j => { sumHtml += `<div class="juhyu-row"><span>${j.week}주차 (${j.range})</span><strong style="color:var(--warn);">+${j.amount.toLocaleString()}</strong></div>`; });
-    sumHtml += `<div class="juhyu-row" style="background:rgba(243,156,18,.1);border-color:var(--warn);"><span style="font-weight:900;">합계</span><strong style="color:var(--warn);">+${totalJuhyu.toLocaleString()}원</strong></div>`;
+    jDetails.forEach(j => { sumHtml += `<div class="juhyu-row"><span>${j.week}주차 (${j.range})</span><strong>+${j.amount.toLocaleString()}</strong></div>`; });
+    sumHtml += `<div class="juhyu-row"><span style="font-weight:700;">합계</span><strong>+${totalJuhyu.toLocaleString()}원</strong></div>`;
     sumHtml += `</div></div>`;
   }
-  sumHtml += `<div class="summary-item" style="border:none;padding-top:8px;"><div class="summary-title">세전 예상 급여 (기본+주휴)</div><div class="summary-value" style="color:var(--accent);font-size:24px;">${(totalBase+totalJuhyu).toLocaleString()}원</div></div>`;
+  sumHtml += `<div class="summary-item" style="border:none;padding-top:8px;"><div class="summary-title">세전 예상 급여 (기본+주휴)</div><div class="summary-value" style="font-size:24px;">${(totalBase+totalJuhyu).toLocaleString()}원</div></div>`;
   document.getElementById("wageCalSummary").innerHTML = sumHtml;
 }
 
@@ -1266,14 +1369,22 @@ bindClick("wageCalClose", () => { document.getElementById("wageCalOverlay").styl
 function renderRecent() {
   const rows = getLogs().slice(-C.RECENT_LOG_COUNT).reverse();
   document.getElementById("recentTable").innerHTML = rows.map(l =>
-    `<tr><td><span class="tag ${l.type.toLowerCase()}">${l.type==="IN"?"출근":"퇴근"}</span></td><td>${l.code}</td><td class="nameCell">${escapeHtml(l.name)}</td><td><strong style="color:${l.type==="IN"?'var(--good)':'var(--bad)'}">${l.type==="IN"?"정상출근":"정상퇴근"}</strong></td></tr>`
-  ).join("") || `<tr><td colspan="4" class="muted">기록 없음</td></tr>`;
+    `<tr><td><span class="tag ${l.type.toLowerCase()}">${l.type==="IN"?"출근":"퇴근"}</span></td><td class="nameCell">${escapeHtml(l.name)}</td><td>${fmtShort(l.ts)}</td></tr>`
+  ).join("") || `<tr><td colspan="3" class="muted">기록이 없습니다</td></tr>`;
 }
 function renderQuickButtons() {
   const div = document.getElementById("quickButtons");
   const emps = getEmployees().filter(e => !e.resigned);
-  if (!emps.length) { div.innerHTML=`<span class="muted">관리자 메뉴에서 알바생을 등록하세요.</span>`; return; }
-  div.innerHTML = emps.map(e => `<button class="btn" data-c="${e.code}">${escapeHtml(e.name)} <span class="muted">${e.code}</span></button>`).join("");
+  const cnt = document.getElementById("onDutyCount");
+  if (!emps.length) { div.innerHTML=`<span class="muted">${fbFirstLoad ? "등록된 직원이 없습니다. 관리자 화면의 직원 메뉴에서 등록하세요." : "직원 목록을 불러오는 중입니다."}</span>`; if (cnt) cnt.textContent=""; return; }
+  let on = 0;
+  div.innerHTML = emps.map(e => {
+    const l = getLastEvent(e.code), working = !!l && l.type==="IN";
+    if (working) on++;
+    const st = working ? `근무 중 (${fmtShort(l.ts)} 출근)` : ((e.workStart && e.workEnd) ? `${e.workStart}~${e.workEnd}` : "");
+    return `<button class="staffTile${working?" on":""}" data-c="${e.code}"><span class="nm">${escapeHtml(e.name)}</span><span class="st">${st}</span></button>`;
+  }).join("");
+  if (cnt) cnt.innerHTML = `근무 중 <strong>${on}</strong>명`;
   div.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { attCode.value=b.dataset.c; onCodeChanged(); }));
 }
 function renderAttendancePanel() { renderRecent(); renderQuickButtons(); onCodeChanged(); }
@@ -1299,32 +1410,32 @@ function renderEmployees() {
   const q = document.getElementById("empSearch").value.toLowerCase();
   const emps = getEmployees().filter(e => e.code.includes(q) || e.name.toLowerCase().includes(q));
   document.getElementById("empTable").innerHTML = emps.length
-    ? emps.map(e => `<tr style="${e.resigned?'opacity:.5;':''}"><td><span class="tag open">${e.code}</span>${e.resigned?'<span class="tag out" style="margin-left:4px;">퇴사</span>':''}</td><td>${escapeHtml(e.name)}</td><td class="muted">${e.shiftType==="CLOSE"?"마감":"미들"}</td><td class="muted">${(e.wage||0).toLocaleString()} / ${e.wageWeekend?e.wageWeekend.toLocaleString():'-'}${isProbation(e,todayKey())?`<br><span class="tag adj" style="font-size:10px;">수습 ~${e.probationEnd.slice(5)} (${getMinWage(todayKey()).toLocaleString()}원)</span>`:''}${(!e.resigned && (e.wage||0) < getMinWage(todayKey()))?`<br><span class="tag out" style="font-size:10px;">최저시급 미달</span>`:''}</td><td class="muted">${e.workStart}~${e.workEnd}</td><td style="text-align:right;"><button class="btn small" onclick="window.editEmp('${e.code}')">수정</button> <button class="btn small warn" onclick="window.toggleResign('${e.code}')">${e.resigned?'복귀':'퇴사'}</button> <button class="btn small bad" onclick="window.delEmp('${e.code}')">삭제</button></td></tr>`).join("")
-    : `<tr><td colspan="6" class="muted">없음</td></tr>`;
+    ? emps.map(e => `<tr style="${e.resigned?'opacity:.5;':''}"><td>${e.code}${e.resigned?'<span class="tag" style="margin-left:6px;">퇴사</span>':''}</td><td class="nameCell">${escapeHtml(e.name)}</td><td class="muted">${e.shiftType==="CLOSE"?"마감":"미들"}</td><td class="muted">${(e.wage||0).toLocaleString()} / ${e.wageWeekend?e.wageWeekend.toLocaleString():'-'}${isProbation(e,todayKey())?`<br><span class="tag adj" style="margin-left:0;">수습 ~${e.probationEnd.slice(5)} (${getMinWage(todayKey()).toLocaleString()}원)</span>`:''}${(!e.resigned && (e.wage||0) < getMinWage(todayKey()))?`<br><span class="tag late">최저시급 미달</span>`:''}</td><td class="muted">${e.workStart}~${e.workEnd}</td><td style="text-align:right;white-space:nowrap;"><button class="btn small" onclick="window.editEmp('${e.code}')">수정</button> <button class="btn small" onclick="window.toggleResign('${e.code}')">${e.resigned?'복귀':'퇴사'}</button> <button class="btn small bad" onclick="window.delEmp('${e.code}')">삭제</button></td></tr>`).join("")
+    : `<tr><td colspan="6" class="muted">등록된 직원이 없습니다</td></tr>`;
 }
 bindClick("btnAddEmp", async () => {
   const nm = document.getElementById("empName").value.trim();
-  if (!nm) return toast("이름 입력");
+  if (!nm) return toast("이름을 입력하세요");
   addEmployee(nm, document.getElementById("empMemo").value, document.getElementById("empWorkStart").value, document.getElementById("empWorkEnd").value, document.getElementById("empShiftType").value, document.getElementById("empWage").value, document.getElementById("empWageWeekend").value, document.getElementById("empProbationEnd").value);
   document.getElementById("empName").value = ""; document.getElementById("empProbationEnd").value = "";
-  toast("등록 완료"); renderEmployees(); renderQuickButtons();
+  toast("직원을 등록했습니다"); renderEmployees(); renderQuickButtons();
 });
 bindClick("btnRefreshEmp", renderEmployees);
 document.getElementById("empSearch").addEventListener("input", renderEmployees);
 
 window.delEmp = async (c) => {
   if (!await ensureAdmin("삭제")) return;
-  if (!confirm("정말 삭제?\n\n근태기록/급여계산이 모두 무효화됩니다. 급여 정산 전이라면 '퇴사' 버튼을 사용하세요.")) return;
+  if (!confirm("이 직원을 삭제하시겠습니까?\n\n삭제하면 이 직원의 근태·급여 계산이 모두 사라집니다. 급여 정산 전이라면 삭제 대신 '퇴사'를 사용하세요.")) return;
   setEmployees(getEmployees().filter(e => e.code!==c));
-  toast("삭제됨"); renderEmployees(); renderQuickButtons();
+  toast("직원을 삭제했습니다"); renderEmployees(); renderQuickButtons();
 };
 window.toggleResign = async (c) => {
   if (!await ensureAdmin("퇴사 처리")) return;
   const e = findEmpByCode(c); if (!e) return;
   const next = !e.resigned;
-  if (!confirm(next ? "퇴사 처리하시겠습니까?\n출퇴근 버튼에서 숨겨지고, 더 이상 출근을 찍을 수 없습니다.\n근태기록과 급여계산은 그대로 유지됩니다." : "복귀 처리하시겠습니까?")) return;
+  if (!confirm(next ? "퇴사 처리하시겠습니까?\n출퇴근 화면에서 숨겨지고 출근을 기록할 수 없게 됩니다.\n근태 기록과 급여 계산은 그대로 유지됩니다." : "복귀 처리하시겠습니까?")) return;
   updateEmployee(c, {resigned: next});
-  toast(next ? "퇴사 처리됨" : "복귀 처리됨"); renderEmployees(); renderQuickButtons();
+  toast(next ? "퇴사 처리했습니다" : "복귀 처리했습니다"); renderEmployees(); renderQuickButtons();
 };
 window.editEmp = async (c) => {
   if (!await ensureAdmin("수정")) return;
@@ -1343,10 +1454,10 @@ window.editEmp = async (c) => {
 bindClick("empEditSave", () => {
   const c = document.getElementById("empEditCode").value;
   const n = document.getElementById("empEditName").value.trim();
-  if (!n) return toast("이름 입력");
+  if (!n) return toast("이름을 입력하세요");
   updateEmployee(c, {name:n, shiftType:document.getElementById("empEditShiftType").value, wage:Number(document.getElementById("empEditWage").value)||0, wageWeekend:Number(document.getElementById("empEditWageWeekend").value)||0, probationEnd:document.getElementById("empEditProbationEnd").value||"", memo:document.getElementById("empEditMemo").value, workStart:document.getElementById("empEditWorkStart").value, workEnd:document.getElementById("empEditWorkEnd").value});
   document.getElementById("empEditOverlay").classList.remove("show");
-  toast("수정 완료"); renderEmployees(); renderQuickButtons(); renderLogAll();
+  toast("저장했습니다"); renderEmployees(); renderQuickButtons(); renderLogAll();
 });
 bindClick("empEditCancel", () => document.getElementById("empEditOverlay").classList.remove("show"));
 
@@ -1394,7 +1505,7 @@ async function showNoticeCountdownIfAny() {
 // ─── 출근 완료 팝업 ───────────────────────────────────────────────────────────
 const clockInDoneOverlay = document.getElementById("clockInDoneOverlay");
 function showClockInDone(name, ts, hasNotice) {
-  document.getElementById("clockInDoneTitle").textContent = `${name}님 출근 완료!`;
+  document.getElementById("clockInDoneTitle").textContent = `${name}님 출근 처리했습니다`;
   document.getElementById("clockInDoneTime").textContent  = fmtTS(ts);
   const noticeBtn = document.getElementById("clockInDoneNoticeBtn");
   const closeBtn  = document.getElementById("clockInDoneClose");
@@ -1479,7 +1590,7 @@ function openCloseCheckModal(items, empCode) {
 
     const handler = () => {
       const boxes = Array.from(document.querySelectorAll('#closeCheckList input[type=checkbox]'));
-      if (!boxes.every(b => b.checked)) { toast("필수 항목을 모두 체크해주세요","danger"); return; }
+      if (!boxes.every(b => b.checked)) { toast("모든 항목을 체크해야 퇴근할 수 있습니다","danger"); return; }
 
       const checkedItems = boxes.filter(b => b.checked).map(b => {
         const id = Number(b.dataset.id);
@@ -1513,9 +1624,9 @@ function renderClEditTable(items) {
       <td>
         <select class="cl-ed-hl">
           <option value=""      ${item.highlight===''?'selected':''}>없음</option>
-          <option value="yellow"${item.highlight==='yellow'?'selected':''}>🟡노란</option>
-          <option value="red"   ${item.highlight==='red'?'selected':''}>🔴빨간</option>
-          <option value="green" ${item.highlight==='green'?'selected':''}>🟢초록</option>
+          <option value="yellow"${item.highlight==='yellow'?'selected':''}>노랑</option>
+          <option value="red"   ${item.highlight==='red'?'selected':''}>빨강</option>
+          <option value="green" ${item.highlight==='green'?'selected':''}>초록</option>
         </select>
       </td>
       <td><button class="btn small bad" onclick="window.clDelRow(${idx})">삭제</button></td>
@@ -1583,6 +1694,38 @@ window.toggleLogDateFilter = function(dateStr) {
 
 function getDayKey(y,m,d) { return `${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`; }
 
+// 지각 시간(ms). 예정 근무시간대 안에서 예정 시작보다 늦게 찍은 경우만.
+function getLateMs(emp, inTs) {
+  if (!emp || !emp.workStart) return 0;
+  const w = getSchedWindow(emp, inTs, inTs + 1);
+  if (!w || w.start == null) return 0;
+  const d = inTs - w.start;
+  return d > 1000 ? d : 0;
+}
+// 기간 내 지각 목록. 대체 근무(땜빵)로 표시된 근무는 제외.
+function getLateList(fromTs, toTs, filterCode="") {
+  const handoffIn = new Set(getShiftPairs(filterCode).filter(p => isHandoffNote(p.outNote)).map(p => `${p.code}|${p.inTs}`));
+  const out = [];
+  getLogs().forEach(l => {
+    if (l.type !== "IN" || l.ts < fromTs || l.ts > toTs) return;
+    if (filterCode && l.code !== filterCode) return;
+    if (handoffIn.has(`${l.code}|${l.ts}`)) return;
+    const emp = findEmpByCode(l.code), ms = getLateMs(emp, l.ts);
+    if (ms > 0) out.push({code:l.code, name:emp.name, ts:l.ts, min:Math.max(1, Math.floor(ms/60000))});
+  });
+  return out;
+}
+function getDayLate(dk, filterCode="") {
+  const [y,m,d] = dk.split("-").map(Number);
+  return getLateList(new Date(y,m-1,d,0,0,0,0).getTime(), new Date(y,m-1,d,23,59,59,999).getTime(), filterCode);
+}
+function lateTagHtml(dk, filterCode) {
+  const late = getDayLate(dk, filterCode);
+  if (!late.length) return "";
+  const txt = filterCode ? `지각 ${late.reduce((a,x)=>a+x.min,0)}분` : `지각 ${late.length}명`;
+  return `<span class="tag late" title="${escapeHtml(late.map(x=>`${x.name} ${x.min}분`).join(", "))}">${txt}</span>`;
+}
+
 function calcDayStats(dk, tCode) {
   const pairs = getShiftPairs(tCode).filter(p => dateKey(p.inTs)===dk);
   let ms=0, pay=0;
@@ -1644,12 +1787,13 @@ function renderCalendar() {
     if (k===selectedLogDate) div.classList.add("selected");
     const hol = isHoliday(k);
     const st  = calcDayStats(k, tFilter);
-    let inner = `<div class="calNum" style="${hol?'color:var(--bad);':''}">${d}${hol?'(휴)':''}</div>`;
+    let inner = `<div class="calNum" style="${hol?'color:var(--bad);':''}">${d}${hol?' 공휴일':''}</div>`;
     if (new Date(calYear,calMonth-1,d).getDay()===0) {
       const j = getWeeklyJuhyu(new Date(calYear,calMonth-1,d), tFilter);
-      if (j>0) inner += `<span class="tag juhyu">주휴💰 +${j.toLocaleString()}</span>`;
+      if (j>0) inner += `<span class="tag juhyu">주휴 +${j.toLocaleString()}</span>`;
     }
-    if (st.has) inner += `<div class="calData"><span class="calTime">${st.h>0?st.h+'h ':''} ${st.m}m</span>${st.pay>0?`<span class="calPay">${st.pay.toLocaleString()}원</span>`:''}</div>`;
+    inner += lateTagHtml(k, tFilter);
+    if (st.has) inner += `<div class="calData"><span class="calTime">${st.h>0?st.h+'시간 ':''}${st.m}분</span>${st.pay>0?`<span class="calPay">${st.pay.toLocaleString()}원</span>`:''}</div>`;
     div.innerHTML = inner;
     div.addEventListener("click", () => window.toggleLogDateFilter(k));
     g.appendChild(div);
@@ -1689,25 +1833,27 @@ function updateMonthlyWageEstimate() {
   });
   const el = document.getElementById("summaryPanel"); if (!el) return;
   const h = Math.floor(totalMs/3600000), m = Math.floor((totalMs%3600000)/60000);
-  let html = `<div class="summary-item"><div class="summary-title">${calMonth}월 근무 요약 ${tEmp?'(선택됨)':'(전체)'}</div><div class="summary-value" style="font-size:15px;margin-top:4px;">총 ${h}시간 ${m}분</div></div>
+  let html = `<div class="summary-item"><div class="summary-title">${calMonth}월 근무시간 ${tEmp?'':'(전체 직원)'}</div><div class="summary-value">${h}시간 ${m}분</div></div>
     <div class="summary-item"><div class="summary-title">기본 급여 합계</div><div class="summary-value">${totalBase.toLocaleString()}원</div></div>
     <div class="summary-item"><div class="summary-title">주휴수당 내역</div><div class="juhyu-list">`;
   if (jDetails.length) {
     jDetails.forEach(j => {
-      html += `<div class="juhyu-row">${!tEmp?`<div style="line-height:1.2;"><span style="font-size:11px;color:var(--muted);font-weight:800;">${j.name}</span><br/>`:''}<span style="font-weight:700;">${j.week}주차 (${j.range})</span>${!tEmp?'</div>':''}<strong style="color:var(--warn);">+${j.amount.toLocaleString()}</strong></div>`;
+      html += `<div class="juhyu-row">${!tEmp?`<div style="line-height:1.2;"><span style="font-size:12px;color:var(--muted);font-weight:600;">${escapeHtml(j.name)}</span><br/>`:''}<span style="font-weight:700;">${j.week}주차 (${j.range})</span>${!tEmp?'</div>':''}<strong>+${j.amount.toLocaleString()}</strong></div>`;
     });
-    html += `<div class="juhyu-row" style="background:rgba(243,156,18,.1);border-color:var(--warn);"><span style="font-weight:900;">합계</span><strong style="color:var(--warn);font-size:16px;">+${totalJuhyu.toLocaleString()}원</strong></div>`;
+    html += `<div class="juhyu-row"><span style="font-weight:700;">합계</span><strong>+${totalJuhyu.toLocaleString()}원</strong></div>`;
   } else { html += `<div class="juhyu-row none">발생 없음</div>`; }
-  html += `</div></div><div class="summary-item" style="border:none;padding-top:8px;"><div class="summary-title">세전 예상 급여 (기본+주휴)</div><div class="summary-value" style="color:var(--accent);font-size:24px;">${(totalBase+totalJuhyu).toLocaleString()}원</div></div>`;
+  html += `</div></div><div class="summary-item"><div class="summary-title">세전 예상 급여 (기본+주휴)</div><div class="summary-value" style="font-size:24px;">${(totalBase+totalJuhyu).toLocaleString()}원</div></div>`;
+  const lates = getLateList(new Date(calYear,calMonth-1,1).getTime(), new Date(calYear,calMonth,0,23,59,59,999).getTime(), tEmp);
+  html += `<div class="summary-item"><div class="summary-title">지각</div><div class="summary-value" style="font-size:15px;">${lates.length ? `${lates.length}회 (총 ${lates.reduce((a,x)=>a+x.min,0)}분)` : "없음"}</div></div>`;
   const warns = getPayWarnings(prefix, tEmp);
-  if (warns.length) html += `<div class="summary-item" style="border:none;"><div class="summary-title" style="color:var(--bad);">⚠ 확인 필요 ${warns.length}건</div><div style="font-size:12px;line-height:1.6;color:var(--bad);font-weight:700;">${warns.map(escapeHtml).join("<br/>")}</div></div>`;
+  if (warns.length) html += `<div class="summary-item" style="border:none;"><div class="summary-title" style="color:var(--bad);">확인 필요 ${warns.length}건</div><div style="font-size:13px;line-height:1.6;color:var(--bad);font-weight:600;">${warns.map(escapeHtml).join("<br/>")}</div></div>`;
   el.innerHTML = html;
 }
 
 // ─── 근태 로그 ────────────────────────────────────────────────────────────────
 function renderLogFilterOptions() {
   const sel=document.getElementById("logFilterEmp"), old=sel.value;
-  sel.innerHTML=`<option value="">전체 알바생</option>`+getEmployees().map(e=>`<option value="${e.code}">${e.code} ${escapeHtml(e.name)}</option>`).join("");
+  sel.innerHTML=`<option value="">전체 직원</option>`+getEmployees().map(e=>`<option value="${e.code}">${e.code} ${escapeHtml(e.name)}</option>`).join("");
   sel.value = old;
 }
 document.getElementById("logFilterEmp").addEventListener("change", renderLogAll);
@@ -1722,10 +1868,9 @@ function renderLogAll() {
   document.getElementById("logTable").innerHTML = list.slice().reverse().map(l => {
     let tDisp = fmtTS(l.ts);
     const emp = findEmpByCode(l.code);
-    if (l.type==="IN" && emp && emp.workStart) {
-      const d=new Date(l.ts), [h,m]=emp.workStart.split(':').map(Number);
-      const sched=new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,m,0,0).getTime();
-      if (l.ts > sched + 1000 && l.ts < getScheduledEndTime(emp, sched, sched + 1)) tDisp += `<br><span class="tag out" style="font-size:10px;">지각</span>`;
+    if (l.type==="IN") {
+      const lm = getLateMs(emp, l.ts);
+      if (lm > 0) tDisp += `<br><span class="tag late">지각 ${Math.max(1,Math.floor(lm/60000))}분</span>`;
     }
     if (l.type==="OUT" && emp) {
       const p = pairMap.get(`${l.code}|${l.ts}`);
@@ -1735,30 +1880,30 @@ function renderLogAll() {
       if (adjOut !== l.ts) {
         const d=new Date(adjOut), adjStr=`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
         const lbl = adjOut > getScheduledEndTime(emp, inTs, l.ts) ? "연장" : "정시";
-        tDisp += `<br><span class="tag in" style="font-size:10px;">${lbl}(인정:${adjStr})</span>`;
+        tDisp += `<br><span class="tag adj" style="margin-left:0;">${lbl} 인정 ${adjStr}</span>`;
       } else if (isHandoffNote(note)) {
-        tDisp += `<br><span class="tag adj" style="font-size:10px;">땜빵(실근무만 인정)</span>`;
+        tDisp += `<br><span class="tag adj" style="margin-left:0;">대체 근무, 실제 시간 인정</span>`;
       } else if (p && emp.workEnd) {
         const w = getSchedWindow(emp, inTs, l.ts);
-        if (!w || l.ts < w.end) tDisp += `<br><span class="tag adj" style="font-size:10px;">${w ? "조퇴" : "예정 외 근무"}(실근무만 인정)</span>`;
+        if (!w || l.ts < w.end) tDisp += `<br><span class="tag adj" style="margin-left:0;">${w ? "조기 퇴근" : "예정 외 근무"}, 실제 시간 인정</span>`;
       }
     }
-    const noteTag = l.note ? (l.note.includes("[마감체크]") ? `<span class="tag good">마감✅</span>` : escapeHtml(l.note.length>10?l.note.slice(0,10)+"...":l.note)) : "";
-    return `<tr onclick="window.editLog(${l.id})" title="클릭하여 수정"><td><span class="tag ${l.type.toLowerCase()}">${l.type==="IN"?"출근":"퇴근"}</span></td><td>${l.code}</td><td class="nameCell">${escapeHtml(l.name||"")}</td><td>${tDisp}</td><td>${noteTag}</td></tr>`;
-  }).join("") || `<tr><td colspan="5" class="muted">기록 없음</td></tr>`;
+    const noteTag = l.note ? (l.note.includes("[마감체크]") ? `<span class="tag good">마감 체크</span>` : escapeHtml(l.note.length>10?l.note.slice(0,10)+"...":l.note)) : "";
+    return `<tr onclick="window.editLog(${l.id})" ><td><span class="tag ${l.type.toLowerCase()}">${l.type==="IN"?"출근":"퇴근"}</span></td><td>${l.code}</td><td class="nameCell">${escapeHtml(l.name||"")}</td><td>${tDisp}</td><td>${noteTag}</td></tr>`;
+  }).join("") || `<tr><td colspan="5" class="muted">기록이 없습니다</td></tr>`;
 
   // 특이사항
   const ons = getOutNotes().slice().reverse().filter(x => (!f||x.code===f) && (!selectedLogDate||x.date===selectedLogDate));
   document.getElementById("outNoteTable").innerHTML = ons.map((x,i) =>
     `<tr><td>${ons.length-i}</td><td>${x.date}</td><td>${x.code}</td><td>${escapeHtml(x.name)}</td><td>${fmtTS(x.ts)}</td><td>${escapeHtml(x.text)}</td></tr>`
-  ).join("") || `<tr><td colspan="6" class="muted">없음</td></tr>`;
+  ).join("") || `<tr><td colspan="6" class="muted">기록이 없습니다</td></tr>`;
 
   // 체크리스트 기록
   const cls = getCloseCheckLogs().slice().reverse().filter(x => (!f||x.code===f) && (!selectedLogDate||x.date===selectedLogDate));
   document.getElementById("closeCheckTable").innerHTML = cls.map((x,i) => {
     const titleList = (x.items||[]).map(it => typeof it === 'string' ? it : it.title).join(" / ");
     return `<tr><td>${cls.length-i}</td><td>${x.date}</td><td>${x.code}</td><td>${escapeHtml(x.name)}</td><td>${fmtTS(x.ts)}</td><td style="font-size:12px;">${escapeHtml(titleList)}</td></tr>`;
-  }).join("") || `<tr><td colspan="6" class="muted">없음</td></tr>`;
+  }).join("") || `<tr><td colspan="6" class="muted">기록이 없습니다</td></tr>`;
 
   if (typeof renderCalendar === 'function') renderCalendar();
 }
@@ -1775,20 +1920,20 @@ window.editLog = async (id) => {
   document.getElementById("logEditNote").value = stripHandoffTag(l.note||"");
   document.getElementById("logEditSave").onclick = () => {
     const ts = new Date(document.getElementById("logEditTs").value).getTime();
-    if (!ts) return toast("시간 확인");
+    if (!ts) return toast("시간을 확인하세요");
     const isHandoff = document.getElementById("logEditHandoff").checked;
     const rawNote = document.getElementById("logEditNote").value;
     const note = isHandoff ? `[땜빵] ${rawNote}`.trim() : rawNote;
     const logs=getLogs(), idx=logs.findIndex(x=>x.id===id);
     if (idx>=0) { logs[idx]={...logs[idx], type:document.getElementById("logEditType").value, ts, note}; setLogs(logs); }
     document.getElementById("logEditOverlay").classList.remove("show");
-    toast("수정됨"); renderLogAll(); renderAttendancePanel();
+    toast("저장했습니다"); renderLogAll(); renderAttendancePanel();
   };
   document.getElementById("logEditDelete").onclick = () => {
-    if (!confirm("삭제?")) return;
+    if (!confirm("이 기록을 삭제하시겠습니까?")) return;
     setLogs(getLogs().filter(x=>x.id!==id));
     document.getElementById("logEditOverlay").classList.remove("show");
-    toast("삭제됨"); renderLogAll(); renderAttendancePanel();
+    toast("기록을 삭제했습니다"); renderLogAll(); renderAttendancePanel();
   };
   document.getElementById("logEditOverlay").classList.add("show");
 };
@@ -1798,32 +1943,32 @@ bindClick("logEditCancel", () => document.getElementById("logEditOverlay").class
 let logAddDates = [];
 bindClick("btnAddShift", async () => {
   if (!await ensureAdmin("추가")) return;
-  const emps=getEmployees(); if(!emps.length) return toast("알바생 없음");
+  const emps=getEmployees(); if(!emps.length) return toast("등록된 직원이 없습니다");
   document.getElementById("logAddEmp").innerHTML = emps.map(e=>`<option value="${e.code}">${e.code} ${e.name}</option>`).join("");
   logAddDates=[]; renderSelectedDates();
   document.getElementById("logAddOverlay").classList.add("show");
 });
 bindClick("btnPushDate", () => {
-  const v=document.getElementById("logAddDate").value; if(!v) return toast("날짜 선택");
-  if(logAddDates.includes(v)) return toast("중복");
+  const v=document.getElementById("logAddDate").value; if(!v) return toast("날짜를 선택하세요");
+  if(logAddDates.includes(v)) return toast("이미 추가한 날짜입니다");
   logAddDates.push(v); renderSelectedDates();
 });
 function renderSelectedDates() {
   const box=document.getElementById("selectedDateList");
-  box.innerHTML = logAddDates.length ? logAddDates.map(d=>`<span class="date-pill">${d} <button onclick="window.removeDate('${d}')">x</button></span>`).join("") : `<span class="muted" style="font-size:12px;padding:4px;">날짜를 담아주세요</span>`;
+  box.innerHTML = logAddDates.length ? logAddDates.map(d=>`<span class="date-pill">${d} <button onclick="window.removeDate('${d}')">x</button></span>`).join("") : `<span class="muted" style="font-size:12px;padding:4px;">선택한 날짜 없음</span>`;
 }
 window.removeDate = (d) => { logAddDates=logAddDates.filter(x=>x!==d); renderSelectedDates(); };
 
 bindClick("logAddSave", () => {
   const c=document.getElementById("logAddEmp").value, e=findEmpByCode(c);
-  if (!e) return toast("알바생을 선택해주세요");
+  if (!e) return toast("직원을 선택하세요");
   const md=document.getElementById("logAddMode").value;
   const inT=document.getElementById("logAddInTime").value, outT=document.getElementById("logAddOutTime").value;
-  if ((md==="SHIFT"||md==="IN")  && !inT) return toast("출근 시간을 입력해주세요");
-  if ((md==="SHIFT"||md==="OUT") && !outT) return toast("퇴근 시간을 입력해주세요");
+  if ((md==="SHIFT"||md==="IN")  && !inT) return toast("출근 시간을 입력하세요");
+  if ((md==="SHIFT"||md==="OUT") && !outT) return toast("퇴근 시간을 입력하세요");
   const note=document.getElementById("logAddNote").value||"수동";
   const dates=[...logAddDates]; if(!dates.length){const s=document.getElementById("logAddDate").value; if(s) dates.push(s);}
-  if(!dates.length) return toast("날짜 없음");
+  if(!dates.length) return toast("날짜를 선택하세요");
   dates.forEach(dt => {
     const mkTs=(t)=>{ const v=new Date(`${dt}T${t}`).getTime(); return isNaN(v)?null:v; };
     const logs=getLogs();
@@ -1831,7 +1976,7 @@ bindClick("logAddSave", () => {
     if(md==="SHIFT"||md==="OUT") { const ts=mkTs(outT); if(!ts) return; const l=getLogs(); l.push({id:nextLogId(),code:c,name:e.name,type:"OUT",ts,note}); setLogs(l); }
   });
   document.getElementById("logAddOverlay").classList.remove("show");
-  toast("추가 완료"); renderLogAll(); renderAttendancePanel();
+  toast("근무 기록을 추가했습니다"); renderLogAll(); renderAttendancePanel();
 });
 bindClick("logAddCancel", () => document.getElementById("logAddOverlay").classList.remove("show"));
 
@@ -1864,7 +2009,7 @@ document.getElementById("csvFileInput").addEventListener("change", function(e) {
   reader.onload = (ev) => {
     try {
       const lines=String(ev.target.result||"").replace(/^\ufeff/,"").split(/\r?\n/).filter(l=>l.trim());
-      if(lines.length<=1) return toast("데이터 없음","danger");
+      if(lines.length<=1) return toast("불러올 데이터가 없습니다","danger");
       const existing=getLogs(); let maxId=existing.reduce((m,l)=>Math.max(m,Number(l.id)),0), cnt=0;
       lines.slice(1).forEach(line => {
         const cols=parseCSVLine(line); if(cols.length<5) return;
@@ -1872,8 +2017,8 @@ document.getElementById("csvFileInput").addEventListener("change", function(e) {
         if(!type||!ts) return;
         if(!existing.some(l=>l.ts===ts&&l.code===code)) { maxId++; existing.push({id:maxId,type,code,name,ts,note}); cnt++; }
       });
-      setLogs(existing); this.value=""; toast(`${cnt}건 추가됨`); renderLogAll(); renderAttendancePanel();
-    } catch(err) { console.error(err); toast("파일 오류","danger"); }
+      setLogs(existing); this.value=""; toast(`${cnt}건을 불러왔습니다`); renderLogAll(); renderAttendancePanel();
+    } catch(err) { console.error(err); toast("파일을 읽지 못했습니다","danger"); }
   };
   reader.readAsText(file);
 });
@@ -1900,7 +2045,7 @@ document.addEventListener("click", (e) => {
 // ─── 관리자 메뉴 ─────────────────────────────────────────────────────────────
 const adminMenuOverlay = document.getElementById("adminMenuOverlay");
 
-function openAdminMenu() {
+function fillSettings() {
   document.getElementById("adminNoticeInput").innerHTML = getTodayNotice();
   document.getElementById("adminNoticeDuration").value  = getTodayNoticeDuration();
   document.getElementById("adminTgChatId").value  = loadJSON(TG_CHAT_ID_KEY, "") || "";
@@ -1915,13 +2060,17 @@ function openAdminMenu() {
   document.getElementById("payGraceMin").value = Math.round(getGraceMs()/60000);
   renderTemplates();
   renderPrevNotices();
-  updateAdminStateText();
-  adminMenuOverlay.classList.add("show");
 }
+function openAdminMenu() { showSection("sec-set"); }
 
-document.getElementById("logoImg").addEventListener("click", async () => {
-  if (await ensureAdmin("관리자 메뉴")) openAdminMenu();
-});
+async function enterAdmin() { if (await ensureAdmin("관리자 화면을 엽니다")) showSection("sec-log"); }
+document.getElementById("logoImg").addEventListener("click", enterAdmin);
+bindClick("btnAdminEnter", enterAdmin);
+document.querySelectorAll(".navTab").forEach(t => t.addEventListener("click", async () => {
+  const sec = t.dataset.sec;
+  if (sec !== "sec-att" && !await ensureAdmin("관리자 화면을 엽니다")) return;
+  showSection(sec);
+}));
 
 bindClick("btnLockAdmin", lockAdmin);
 bindClick("goEmp", () => { adminMenuOverlay.classList.remove("show"); showSection("sec-emp"); });
@@ -1940,19 +2089,19 @@ bindClick("btnSavePaySettings", async () => {
   const cur = getPaySettings();
   await saveJSON(PAY_SETTINGS_KEY, {...cur, graceMin: g, minWage: {...(cur.minWage||{}), [yA]: a, [yB]: b}});
   recordAction("급여 설정 변경", `${yA}:${a} / ${yB}:${b} / 허용 ${g}분`);
-  toast("급여 설정 저장됨"); renderEmployees(); renderLogAll();
+  toast("급여 설정을 저장했습니다"); renderEmployees(); renderLogAll();
 });
 
 // TG 설정
 bindClick("btnSaveTgToken", () => {
   const v=document.getElementById("adminTgToken").value.trim();
-  if(!v) return toast("토큰 입력");
-  saveJSON(TG_TOKEN_KEY, v); toast("봇 토큰 저장됨");
+  if(!v) return toast("봇 토큰을 입력하세요");
+  saveJSON(TG_TOKEN_KEY, v); toast("봇 토큰을 저장했습니다");
 });
 bindClick("btnSaveTgId", () => {
   const v=document.getElementById("adminTgChatId").value.trim();
-  if(!v) return toast("ID 입력");
-  saveJSON(TG_CHAT_ID_KEY, v); toast("Chat ID 저장됨");
+  if(!v) return toast("Chat ID를 입력하세요");
+  saveJSON(TG_CHAT_ID_KEY, v); toast("Chat ID를 저장했습니다");
 });
 bindClick("btnAutoTgId", async () => {
   const token=loadJSON(TG_TOKEN_KEY,null); if(!token) return toast("봇 토큰을 먼저 저장하세요","danger");
@@ -1962,39 +2111,39 @@ bindClick("btnAutoTgId", async () => {
     if(data.ok && data.result.length>0){
       const id=data.result[data.result.length-1].message.chat.id;
       document.getElementById("adminTgChatId").value=id;
-      saveJSON(TG_CHAT_ID_KEY, String(id)); toast(`ID 찾음: ${id}`);
-    } else toast("메시지 없음. 봇에게 먼저 말을 건 뒤 시도하세요.");
+      saveJSON(TG_CHAT_ID_KEY, String(id)); toast(`Chat ID를 저장했습니다: ${id}`);
+    } else toast("받은 메시지가 없습니다. 봇에게 메시지를 보낸 뒤 다시 누르세요.");
   } catch(e) { toast("오류: "+e.message,"danger"); }
 });
 bindClick("btnTestTg", async () => {
   const token  = loadJSON(TG_TOKEN_KEY, null);
   const chatId = loadJSON(TG_CHAT_ID_KEY, null);
   if (!token || !chatId) return toast("봇 토큰과 Chat ID를 먼저 저장하세요", "danger");
-  toast("전송 중...");
+  toast("보내는 중입니다");
   try {
     const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({chat_id: chatId, text: `✅ 탐나는피자 알림 테스트\n연결 정상입니다! (${fmtTS(Date.now())})`})
+      body: JSON.stringify({chat_id: chatId, text: `탐나는피자 근태 알림 테스트 (${fmtTS(Date.now())})`})
     });
     const data = await res.json();
-    if (data.ok) toast("✅ 텔레그램 전송 성공!");
-    else toast("❌ 전송 실패: " + data.description, "danger");
-  } catch(e) { toast("❌ 오류: " + e.message, "danger"); }
+    if (data.ok) toast("테스트 메시지를 보냈습니다");
+    else toast("전송 실패: " + data.description, "danger");
+  } catch(e) { toast("전송 오류: " + e.message, "danger"); }
 });
 document.getElementById("tgSystemLogEnabled")?.addEventListener("change", e => {
   saveJSON(TG_SYS_LOG_KEY, e.target.checked);
-  toast(`시스템 로그 전송 ${e.target.checked?"ON":"OFF"}`);
+  toast(e.target.checked ? "시스템 로그를 텔레그램으로 보냅니다" : "시스템 로그 전송을 껐습니다");
 });
 
 // 공지
 bindClick("btnSaveTodayNotice", async () => {
   if(!await ensureAdmin("공지 저장")) return;
   setTodayNotice(document.getElementById("adminNoticeInput").innerHTML, document.getElementById("adminNoticeDuration").value);
-  toast("저장됨");
+  toast("공지를 저장했습니다");
 });
 bindClick("btnClearTodayNotice", async () => {
   if(!await ensureAdmin("공지 지우기")) return;
-  clearTodayNotice(); document.getElementById("adminNoticeInput").innerHTML=""; toast("지워짐");
+  clearTodayNotice(); document.getElementById("adminNoticeInput").innerHTML=""; toast("공지를 비웠습니다");
 });
 
 // 문구 보관함 (localStorage에 저장 - 기기별 영구 보관)
@@ -2003,13 +2152,13 @@ function saveTemplates(list) { localStorage.setItem('NOTICE_TEMPLATES_LOCAL', JS
 function renderTemplates() {
   const list=getTemplates(), c=document.getElementById('templateList');
   if(!list.length){c.innerHTML='<span class="muted" style="font-size:11px;padding:4px;">저장된 문구 없음</span>';return;}
-  c.innerHTML=list.map((t,i)=>`<div style="display:flex;align-items:center;background:#fff;border:1px solid #dcdde1;padding:6px;border-radius:8px;"><div style="flex:1;font-size:12px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" onclick="window.applyTemplate(${i})">${t.replace(/<[^>]*>/g,'')||'(이미지/표)'}</div><button class="btn small bad" onclick="window.deleteTemplate(${i})" style="padding:2px 6px;font-size:10px;margin-left:4px;">x</button></div>`).join('');
+  c.innerHTML=list.map((t,i)=>`<div style="display:flex;align-items:center;background:#fff;border:1px solid #dcdde1;padding:8px;border-radius:6px;"><div style="flex:1;font-size:12px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" onclick="window.applyTemplate(${i})">${t.replace(/<[^>]*>/g,'')||'(이미지/표)'}</div><button class="btn small bad" onclick="window.deleteTemplate(${i})" style="padding:2px 6px;font-size:10px;margin-left:4px;">x</button></div>`).join('');
 }
 window.applyTemplate  = (i) => { document.getElementById('adminNoticeInput').innerHTML=getTemplates()[i]; };
-window.deleteTemplate = (i) => { if(!confirm("삭제?"))return; const l=getTemplates(); l.splice(i,1); saveTemplates(l); renderTemplates(); };
+window.deleteTemplate = (i) => { if(!confirm("이 문구를 삭제하시겠습니까?"))return; const l=getTemplates(); l.splice(i,1); saveTemplates(l); renderTemplates(); };
 bindClick('btnSaveTemplate', () => {
-  const txt=document.getElementById('adminNoticeInput').innerHTML; if(!txt) return toast("내용 없음");
-  const l=getTemplates(); l.push(txt); saveTemplates(l); renderTemplates(); toast("문구 저장됨");
+  const txt=document.getElementById('adminNoticeInput').innerHTML; if(!txt) return toast("저장할 내용이 없습니다");
+  const l=getTemplates(); l.push(txt); saveTemplates(l); renderTemplates(); toast("문구를 저장했습니다");
 });
 
 // 이전 공지 불러오기
@@ -2025,7 +2174,7 @@ function renderPrevNotices() {
   c.innerHTML = entries.map(([date, v]) => {
     const preview = (v.text||'').replace(/<[^>]*>/g,'').slice(0,40) || '(이미지/표)';
     return `<div style="display:flex;align-items:center;background:#fff;border:1px solid #dcdde1;padding:6px;border-radius:8px;gap:6px;">
-      <span style="font-size:11px;font-weight:900;color:var(--accent);white-space:nowrap;">${date}</span>
+      <span style="font-size:11px;font-weight:700;color:var(--accent);white-space:nowrap;">${date}</span>
       <div style="flex:1;font-size:12px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" onclick="window.loadPrevNotice('${date}')">${escapeHtml(preview)}</div>
       <button class="btn small primary" onclick="window.loadPrevNotice('${date}')" style="padding:2px 8px;font-size:11px;white-space:nowrap;">불러오기</button>
     </div>`;
@@ -2037,7 +2186,7 @@ window.loadPrevNotice = (date) => {
   if (!entry) return;
   document.getElementById('adminNoticeInput').innerHTML = entry.text || '';
   document.getElementById('adminNoticeDuration').value = entry.duration || 5;
-  toast(`${date} 공지 불러옴`);
+  toast(`${date} 공지를 불러왔습니다`);
 };
 
 // ─── 초기화 ──────────────────────────────────────────────────────────────────
@@ -2056,12 +2205,11 @@ window.loadPrevNotice = (date) => {
 <!-- 급여확인 여부 -->
 <div class="modalOverlay" id="wagePromptOverlay" role="dialog" aria-modal="true">
   <div class="modal friendly" style="text-align:center;">
-    <div style="font-size:32px;margin-bottom:8px;">💰</div>
     <h3 id="wagePromptTitle">예상 급여 확인</h3>
-    <div class="muted" style="margin:8px 0 16px;">이번 달 예상 급여를 확인하시겠어요?</div>
+    <div class="muted" style="margin:8px 0 16px;">이번 달 예상 급여를 확인하시겠습니까?</div>
     <div class="modalActions" style="justify-content:center;">
-      <button class="btn" id="wagePromptNo">괜찮아요</button>
-      <button class="btn primary" id="wagePromptYes">확인하기</button>
+      <button class="btn" id="wagePromptNo">닫기</button>
+      <button class="btn primary" id="wagePromptYes">급여 확인</button>
     </div>
   </div>
 </div>
@@ -2069,12 +2217,11 @@ window.loadPrevNotice = (date) => {
 <!-- 급여 PIN 입력 -->
 <div class="modalOverlay" id="wagePinOverlay" role="dialog" aria-modal="true">
   <div class="modal" style="text-align:center;">
-    <div style="font-size:28px;margin-bottom:8px;">🔒</div>
     <h3>본인 확인</h3>
     <div class="muted" id="wagePinDesc" style="margin:8px 0 16px;line-height:1.6;"></div>
     <input id="wagePinInput" type="password" inputmode="numeric" maxlength="6" placeholder="생년월일 6자리"
-      style="text-align:center;font-size:22px;font-weight:900;letter-spacing:6px;width:100%;padding:12px;" />
-    <div id="wagePinError" style="color:var(--bad);font-size:13px;font-weight:700;margin-top:8px;min-height:18px;"></div>
+      class="pinInput" />
+    <div id="wagePinError" class="fieldError"></div>
     <div class="modalActions" style="justify-content:center;margin-top:12px;">
       <button class="btn" id="wagePinCancel">닫기</button>
       <button class="btn primary" id="wagePinConfirm">확인</button>
@@ -2086,14 +2233,14 @@ window.loadPrevNotice = (date) => {
 <div class="modalOverlay" id="wageCalOverlay" role="dialog" aria-modal="true">
   <div class="modal" style="width:min(700px,100%);max-height:90vh;overflow-y:auto;">
     <div class="row" style="align-items:center;">
-      <h3 id="wageCalTitle" style="margin:0;">💰 예상 급여</h3>
+      <h3 id="wageCalTitle" style="margin:0;">예상 급여</h3>
       <div class="spacer"></div>
-      <button class="btn small bad" id="wageCalClose">닫기</button>
+      <button class="btn small" id="wageCalClose">닫기</button>
     </div>
-    <div class="muted" id="wageCalMonthLabel" style="margin:4px 0 12px;font-weight:900;"></div>
+    <div class="muted" id="wageCalMonthLabel" style="margin:4px 0 12px;font-weight:600;"></div>
     <div class="hr"></div>
     <div class="calGrid" id="wageCalGrid" style="margin-top:12px;"></div>
-    <div class="note" style="margin-top:8px;">• 일요일에 해당 주의 주휴수당이 표시됩니다.<br/>• 공휴일은 1.5배 시급 자동 적용됩니다.</div>
+    <div class="note" style="margin-top:8px;">주휴수당은 해당 주의 일요일 칸에 표시합니다. 평일 공휴일은 시급의 1.5배로 계산합니다. 세전 금액이며 실제 지급액과 다를 수 있습니다.</div>
     <div id="wageCalSummary" style="margin-top:16px;"></div>
   </div>
 </div>
