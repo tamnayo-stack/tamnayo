@@ -177,6 +177,10 @@ def show(title, rows, extra):
 
 
 def main():
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # 윈도우 콘솔·로그 파일에서 이모지 때문에 멈추지 않게
+    except Exception:
+        pass
     ap = argparse.ArgumentParser()
     ap.add_argument("--login", action="store_true")
     ap.add_argument("--auto", action="store_true")
