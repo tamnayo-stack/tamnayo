@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>배달의민족으로 이동 중</title>
+<style>
+  body{margin:0;font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+       display:flex;align-items:center;justify-content:center;min-height:100vh;background:#fff;color:#222}
+  .box{text-align:center;padding:24px}
+  p{font-size:16px;margin:0 0 20px}
+  a{display:inline-block;background:#2ac1bc;color:#fff;text-decoration:none;font-weight:700;
+    font-size:18px;padding:14px 28px;border-radius:10px}
+</style>
+</head>
+<body>
+<div class="box">
+  <p>배달의민족으로 이동하고 있어요</p>
+  <a id="go" href="https://www.baemin.com/shopDetail?shopDetail_shopNo=14759790&bm_rfr=SHARE">배민에서 열기</a>
+</div>
+<script>
+// 스캔 횟수만 셉니다. 개인정보(전화번호·위치 등)는 저장하지 않아요.
+(function () {
+  var DEST = document.getElementById("go").href;
+  var NS = "tamnayo-qr-hyoja";
+  var ua = navigator.userAgent || "";
+  var dev = /iPhone|iPad|iPod/i.test(ua) ? "ios" : /Android/i.test(ua) ? "android" : "etc";
+  var d = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10).replace(/-/g, "");
+  var keys = ["total", dev, "day-" + d];
+  var done = false;
+  function go() { if (!done) { done = true; location.replace(DEST); } }
+  var left = keys.length;
+  keys.forEach(function (k) {
+    try {
+      fetch("https://abacus.jasoncameron.dev/hit/" + NS + "/" + k, { mode: "no-cors", keepalive: true })
+        .then(function () { if (--left === 0) go(); }, function () { if (--left === 0) go(); });
+    } catch (e) { left--; }
+  });
+  setTimeout(go, 700); // 카운터가 느리거나 막혀도 0.7초 안에는 무조건 이동
+})();
+</script>
+</body>
+</html>

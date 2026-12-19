@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>영수증 QR 스캔 횟수</title>
+<style>
+  body{margin:0;font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f6f6f6;color:#222}
+  .wrap{max-width:420px;margin:0 auto;padding:20px}
+  h1{font-size:19px;margin:6px 0 4px}
+  .sub{color:#888;font-size:13px;margin-bottom:16px}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .card{background:#fff;border-radius:12px;padding:14px}
+  .card b{display:block;font-size:26px;margin-top:4px}
+  .card span{color:#777;font-size:13px}
+  table{width:100%;background:#fff;border-radius:12px;border-collapse:collapse;overflow:hidden}
+  td{padding:10px 14px;border-bottom:1px solid #eee;font-size:15px}
+  td:last-child{text-align:right;font-weight:700}
+  .bar{height:8px;background:#2ac1bc;border-radius:4px;margin-top:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>영수증 QR 스캔 횟수</h1>
+  <div class="sub">효자오리 QR · 사람이 아니라 스캔 횟수예요 (같은 사람이 두 번 찍으면 2)</div>
+  <div class="cards">
+    <div class="card"><span>전체</span><b id="total">-</b></div>
+    <div class="card"><span>오늘</span><b id="today">-</b></div>
+    <div class="card"><span>아이폰</span><b id="ios">-</b></div>
+    <div class="card"><span>갤럭시 등</span><b id="android">-</b></div>
+  </div>
+  <table id="days"></table>
+</div>
+<script>
+var NS = "tamnayo-qr-hyoja";
+function get(k) {
+  return fetch("https://abacus.jasoncameron.dev/get/" + NS + "/" + k)
+    .then(function (r) { return r.ok ? r.json() : { value: 0 }; })
+    .then(function (j) { return j.value || 0; }, function () { return 0; });
+}
+function kst(off) {
+  return new Date(Date.now() + 9 * 3600 * 1000 - off * 86400000).toISOString().slice(0, 10);
+}
+["total", "ios", "android"].forEach(function (k) {
+  get(k).then(function (v) { document.getElementById(k).textContent = v; });
+});
+var days = [];
+for (var i = 0; i < 14; i++) days.push(kst(i));
+Promise.all(days.map(function (d) { return get("day-" + d.replace(/-/g, "")); })).then(function (vals) {
+  document.getElementById("today").textContent = vals[0];
+  var max = Math.max.apply(null, vals.concat([1]));
+  var t = document.getElementById("days");
+  days.forEach(function (d, i) {
+    var tr = document.createElement("tr");
+    tr.innerHTML = "<td>" + d.slice(5).replace("-", "/") + (i === 0 ? " (오늘)" : "") +
+      '<div class="bar" style="width:' + (vals[i] / max * 100) + '%"></div></td><td>' + vals[i] + "</td>";
+    t.appendChild(tr);
+  });
+});
+</script>
+</body>
+</html>
