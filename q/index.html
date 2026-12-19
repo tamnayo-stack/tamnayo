@@ -21,22 +21,27 @@
 </div>
 <script>
 // 스캔 횟수만 셉니다. 개인정보(전화번호·위치 등)는 저장하지 않아요.
+// 같은 폰은 하루에 1번만 셉니다 (새로고침·뒤로가기·여러 번 찍기 방지).
 (function () {
   var DEST = document.getElementById("go").href;
   var NS = "tamnayo-qr-hyoja";
   var ua = navigator.userAgent || "";
-  var dev = /iPhone|iPad|iPod/i.test(ua) ? "ios" : /Android/i.test(ua) ? "android" : "etc";
-  var d = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10).replace(/-/g, "");
-  var keys = ["total", dev, "day-" + d];
   var done = false;
   function go() { if (!done) { done = true; location.replace(DEST); } }
+  function hit(k) {
+    try { return fetch("https://abacus.jasoncameron.dev/hit/" + NS + "/" + k, { mode: "no-cors", keepalive: true }); }
+    catch (e) { return Promise.resolve(); }
+  }
+  var bot = navigator.webdriver || /bot|crawl|spider|preview|headless/i.test(ua);
+  var day = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10).replace(/-/g, "");
+  var seen = null;
+  try { seen = localStorage.getItem("hq_day"); localStorage.setItem("hq_day", day); } catch (e) {}
+  if (bot) return go();
+  if (seen === day) { hit("raw").then(go, go); setTimeout(go, 400); return; } // 오늘 이미 센 폰: 원본 횟수만
+  var dev = /iPhone|iPad|iPod/i.test(ua) ? "ios" : /Android/i.test(ua) ? "android" : "etc";
+  var keys = ["total", dev, "day-" + day, "raw"];
   var left = keys.length;
-  keys.forEach(function (k) {
-    try {
-      fetch("https://abacus.jasoncameron.dev/hit/" + NS + "/" + k, { mode: "no-cors", keepalive: true })
-        .then(function () { if (--left === 0) go(); }, function () { if (--left === 0) go(); });
-    } catch (e) { left--; }
-  });
+  keys.forEach(function (k) { hit(k).then(function () { if (--left === 0) go(); }, function () { if (--left === 0) go(); }); });
   setTimeout(go, 700); // 카운터가 느리거나 막혀도 0.7초 안에는 무조건 이동
 })();
 </script>

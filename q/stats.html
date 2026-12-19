@@ -23,7 +23,7 @@
 <body>
 <div class="wrap">
   <h1>영수증 QR 스캔 횟수</h1>
-  <div class="sub">효자오리 QR · 사람이 아니라 스캔 횟수예요 (같은 사람이 두 번 찍으면 2)</div>
+  <div class="sub">효자오리 QR · 같은 폰은 하루 1번만 셈 (새로고침·반복 스캔 제외)</div>
   <div class="cards">
     <div class="card"><span>전체</span><b id="total">-</b></div>
     <div class="card"><span>오늘</span><b id="today">-</b></div>
@@ -31,6 +31,7 @@
     <div class="card"><span>갤럭시 등</span><b id="android">-</b></div>
   </div>
   <table id="days"></table>
+  <div class="sub" style="margin-top:12px">반복 포함 전체 스캔: <span id="raw">-</span>회 (이 숫자만 비정상적으로 크면 장난 스캔)</div>
 </div>
 <script>
 var NS = "tamnayo-qr-hyoja";
@@ -42,7 +43,7 @@ function get(k) {
 function kst(off) {
   return new Date(Date.now() + 9 * 3600 * 1000 - off * 86400000).toISOString().slice(0, 10);
 }
-["total", "ios", "android"].forEach(function (k) {
+["total", "ios", "android", "raw"].forEach(function (k) {
   get(k).then(function (v) { document.getElementById(k).textContent = v; });
 });
 var days = [];
