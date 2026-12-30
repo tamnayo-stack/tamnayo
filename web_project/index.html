@@ -1441,7 +1441,13 @@ function setAttButtons(disabled) {
   document.getElementById("btnOut").disabled = disabled;
 }
 
-function getLastEvent(code) { const logs=getLogs(); for(let i=logs.length-1;i>=0;i--) if(logs[i].code===code) return logs[i]; return null; }
+// 현재 상태는 '지금까지'의 기록 중 시각(ts)이 가장 늦은 것으로 판단한다.
+// 미리 넣어 둔 미래 날짜 근무는 그 시각이 되기 전까지 상태에 반영하지 않는다.
+function getLastEvent(code) {
+  const logs=getLogs(), now=nowTS(); let last=null;
+  for(const l of logs) { if(l.code!==code || l.ts>now) continue; if(!last || l.ts>=last.ts) last=l; }
+  return last;
+}
 function canClockIn(code)  { const l=getLastEvent(code); return !l || l.type!=="IN"; }
 function canClockOut(code) { const l=getLastEvent(code); return !!l && l.type==="IN"; }
 function nextLogId() { const logs=getLogs(); let m=0; for(const l of logs) if(Number(l.id)>m) m=Number(l.id); return m+1; }
